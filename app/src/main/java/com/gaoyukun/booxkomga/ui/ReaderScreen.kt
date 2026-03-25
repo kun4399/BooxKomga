@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -58,6 +56,7 @@ import com.gaoyukun.booxkomga.reader.ReaderReadingDirection
 import com.gaoyukun.booxkomga.reader.ReaderScaleMode
 import com.gaoyukun.booxkomga.reader.ReaderViewModel
 import com.gaoyukun.booxkomga.reader.ReaderViewModelFactory
+import com.gaoyukun.booxkomga.ui.common.InkActionButton
 import com.gaoyukun.booxkomga.ui.common.inklessCombinedClickable
 import kotlin.math.max
 import kotlin.math.min
@@ -295,7 +294,10 @@ fun ReaderScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+                            InkActionButton(
+                                text = stringResource(R.string.action_back),
+                                onClick = onBack
+                            )
                             Text(
                                 text = selectedBook.title,
                                 style = MaterialTheme.typography.titleMedium,
@@ -303,10 +305,15 @@ fun ReaderScreen(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
-                            OutlinedButton(onClick = viewModel::toggleSettings) {
-                                Text(stringResource(R.string.reader_settings))
-                            }
-                            Button(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
+                            InkActionButton(
+                                text = stringResource(R.string.reader_settings),
+                                onClick = viewModel::toggleSettings
+                            )
+                            InkActionButton(
+                                text = stringResource(R.string.action_logout),
+                                onClick = onLogout,
+                                selected = true
+                            )
                         }
 
                         Text(
@@ -506,9 +513,10 @@ private fun ReaderSettingsPanel(
                     enabled = !longPressRotateSpreadEnabled
                 )
             }
-            OutlinedButton(onClick = onClose) {
-                Text(stringResource(R.string.action_close))
-            }
+            InkActionButton(
+                text = stringResource(R.string.action_close),
+                onClick = onClose
+            )
         }
     }
 }
@@ -708,15 +716,12 @@ private fun DirectionButton(
     onClick: () -> Unit,
     enabled: Boolean = true
 ) {
-    if (selected) {
-        Button(onClick = onClick, enabled = enabled) {
-            Text(text)
-        }
-    } else {
-        OutlinedButton(onClick = onClick, enabled = enabled) {
-            Text(text)
-        }
-    }
+    InkActionButton(
+        text = text,
+        onClick = onClick,
+        selected = selected,
+        enabled = enabled
+    )
 }
 
 @Composable
@@ -731,8 +736,15 @@ private fun ReaderEmptyScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
-            Button(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
+            InkActionButton(
+                text = stringResource(R.string.action_back),
+                onClick = onBack
+            )
+            InkActionButton(
+                text = stringResource(R.string.action_logout),
+                onClick = onLogout,
+                selected = true
+            )
         }
         Text(stringResource(R.string.reader_no_book_selected))
     }

@@ -6,18 +6,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.data.AppLanguage
+import com.gaoyukun.booxkomga.ui.common.InkActionButton
+import com.gaoyukun.booxkomga.ui.common.InkStatusText
+import com.gaoyukun.booxkomga.ui.common.InkTextField
+import com.gaoyukun.booxkomga.ui.common.InkTopBar
+import com.gaoyukun.booxkomga.ui.theme.InkTokens
 
 @Composable
 fun SettingsScreen(
@@ -40,44 +41,61 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(
+                horizontal = InkTokens.screenHorizontalPadding,
+                vertical = InkTokens.screenVerticalPadding
+            ),
+        verticalArrangement = Arrangement.spacedBy(InkTokens.sectionSpacing)
     ) {
-        Text(
-            text = stringResource(R.string.settings_tab_title),
-            style = MaterialTheme.typography.headlineSmall
+        InkTopBar(
+            title = stringResource(R.string.settings_tab_title),
+            actions = {
+                InkActionButton(
+                    text = stringResource(R.string.action_logout),
+                    onClick = onLogout,
+                    selected = true
+                )
+            }
         )
 
-        OutlinedTextField(
+        Text(
+            text = stringResource(R.string.settings_primary_server_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        InkTextField(
             value = primaryBaseUrl,
             onValueChange = onPrimaryBaseUrlChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.settings_primary_server_label)) }
+            modifier = Modifier.fillMaxWidth()
         )
 
-        OutlinedTextField(
+        Text(
+            text = stringResource(R.string.settings_backup_server_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        InkTextField(
             value = backupBaseUrl,
             onValueChange = onBackupBaseUrlChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.settings_backup_server_label)) }
+            modifier = Modifier.fillMaxWidth()
         )
 
-        OutlinedTextField(
+        Text(
+            text = stringResource(R.string.login_username_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        InkTextField(
             value = username,
             onValueChange = onUsernameChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.login_username_label)) }
+            modifier = Modifier.fillMaxWidth()
         )
 
-        OutlinedTextField(
+        Text(
+            text = stringResource(R.string.login_password_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        InkTextField(
             value = password,
             onValueChange = onPasswordChange,
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text(stringResource(R.string.login_password_label)) },
             visualTransformation = PasswordVisualTransformation()
         )
 
@@ -87,14 +105,14 @@ fun SettingsScreen(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
         ) {
-            LanguageButton(
+            InkActionButton(
                 text = stringResource(R.string.language_chinese),
                 selected = language == AppLanguage.ZH,
                 onClick = { onLanguageChange(AppLanguage.ZH) }
             )
-            LanguageButton(
+            InkActionButton(
                 text = stringResource(R.string.language_english),
                 selected = language == AppLanguage.EN,
                 onClick = { onLanguageChange(AppLanguage.EN) }
@@ -102,55 +120,22 @@ fun SettingsScreen(
         }
 
         if (error != null) {
-            Text(
-                text = error,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
+            InkStatusText(text = error)
         }
         if (success != null) {
-            Text(
-                text = success,
-                style = MaterialTheme.typography.bodyMedium
-            )
+            InkStatusText(text = success)
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = onSaveAndReconnect,
-                enabled = !isSaving
-            ) {
-                Text(
-                    text = if (isSaving) {
-                        stringResource(R.string.settings_saving)
-                    } else {
-                        stringResource(R.string.settings_save_action)
-                    }
-                )
-            }
-            OutlinedButton(onClick = onLogout) {
-                Text(stringResource(R.string.action_logout))
-            }
-        }
-    }
-}
-
-@Composable
-private fun LanguageButton(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    if (selected) {
-        Button(onClick = onClick) {
-            Text(text)
-        }
-    } else {
-        OutlinedButton(onClick = onClick) {
-            Text(text)
-        }
+        InkActionButton(
+            text = if (isSaving) {
+                stringResource(R.string.settings_saving)
+            } else {
+                stringResource(R.string.settings_save_action)
+            },
+            onClick = onSaveAndReconnect,
+            enabled = !isSaving,
+            selected = true,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

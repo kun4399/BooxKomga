@@ -37,6 +37,8 @@
     <string name="books_no_series_selected">No series selected.</string>
     <string name="books_empty_in_series">No books found in this series.</string>
     <string name="books_number_label">Number: %1$s</string>
+    <string name="page_indicator">%1$d / %2$d</string>
+    <string name="page_turn_hint_vertical">Swipe up or down to turn page.</string>
 
     <string name="search_tab_title">Search Series</string>
     <string name="search_field_label">Series keyword</string>

@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,6 +16,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.gaoyukun.booxkomga.R
+import com.gaoyukun.booxkomga.ui.common.InkActionButton
+import com.gaoyukun.booxkomga.ui.common.InkStatusText
+import com.gaoyukun.booxkomga.ui.common.InkTextField
 
 @Composable
 fun LoginScreen(
@@ -42,63 +43,63 @@ fun LoginScreen(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall
         )
-        Text(
+        InkStatusText(
             text = stringResource(R.string.login_subtitle),
-            style = MaterialTheme.typography.bodyMedium
+            modifier = Modifier.widthIn(max = 720.dp)
         )
 
-        OutlinedTextField(
+        Text(
+            text = stringResource(R.string.login_server_url_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        InkTextField(
             value = baseUrl,
             onValueChange = onBaseUrlChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 720.dp),
-            singleLine = true,
-            label = { Text(stringResource(R.string.login_server_url_label)) },
-            placeholder = { Text(stringResource(R.string.login_server_url_placeholder)) }
+            placeholder = stringResource(R.string.login_server_url_placeholder)
         )
 
-        OutlinedTextField(
+        Text(
+            text = stringResource(R.string.login_username_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        InkTextField(
             value = username,
             onValueChange = onUsernameChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 720.dp),
-            singleLine = true,
-            label = { Text(stringResource(R.string.login_username_label)) }
+                .widthIn(max = 720.dp)
         )
 
-        OutlinedTextField(
+        Text(
+            text = stringResource(R.string.login_password_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        InkTextField(
             value = password,
             onValueChange = onPasswordChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 720.dp),
-            singleLine = true,
-            label = { Text(stringResource(R.string.login_password_label)) },
             visualTransformation = PasswordVisualTransformation()
         )
 
         if (error != null) {
-            Text(
-                text = error,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
+            InkStatusText(text = error)
         }
 
-        Button(
+        InkActionButton(
+            text = if (isLoggingIn) {
+                stringResource(R.string.login_connecting)
+            } else {
+                stringResource(R.string.login_connect)
+            },
             onClick = onLoginClick,
             enabled = !isLoggingIn,
+            selected = true,
             modifier = Modifier.widthIn(min = 180.dp)
-        ) {
-            Text(
-                if (isLoggingIn) {
-                    stringResource(R.string.login_connecting)
-                } else {
-                    stringResource(R.string.login_connect)
-                }
-            )
-        }
+        )
     }
 }

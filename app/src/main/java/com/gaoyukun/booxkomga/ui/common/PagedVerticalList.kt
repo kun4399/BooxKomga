@@ -1,0 +1,230 @@
+package com.gaoyukun.booxkomga.ui.common
+
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.MaterialTheme
+import com.gaoyukun.booxkomga.ui.theme.InkTokens
+
+data class PagedListState(
+    val currentPage: Int,
+    val totalPages: Int,
+    val pageSize: Int
+)
+
+data class PageTurnConfig(
+    val rowHeightDp: Dp = InkTokens.rowHeight,
+    val rowSpacingDp: Dp = InkTokens.rowSpacing,
+    val dragThresholdDp: Dp = InkTokens.dragThreshold
+)
+
+internal data class VisibleSlice(
+    val start: Int,
+    val endExclusive: Int
+)
+
+internal fun calculatePageSize(
+    availableHeightPx: Float,
+    rowHeightPx: Float,
+    rowSpacingPx: Float
+): Int {
+    val cellHeight = (rowHeightPx + rowSpacingPx).coerceAtLeast(1f)
+    return kotlin.math.floor(availableHeightPx / cellHeight).toInt().coerceAtLeast(1)
+}
+
+internal fun calculateTotalPages(totalItems: Int, pageSize: Int): Int {
+    if (totalItems <= 0) return 0
+    val safePageSize = pageSize.coerceAtLeast(1)
+    return (totalItems + safePageSize - 1) / safePageSize
+}
+
+internal fun clampPage(page: Int, totalPages: Int): Int {
+    if (totalPages <= 0) return 0
+    return page.coerceIn(0, totalPages - 1)
+}
+
+internal fun calculateVisibleSlice(
+    currentPage: Int,
+    pageSize: Int,
+    totalItems: Int
+): VisibleSlice? {
+    if (totalItems <= 0) return null
+    val safePageSize = pageSize.coerceAtLeast(1)
+    val maxPage = calculateTotalPages(totalItems, safePageSize) - 1
+    val page = currentPage.coerceIn(0, maxPage)
+    val start = page * safePageSize
+    val endExclusive = (start + safePageSize).coerceAtMost(totalItems)
+    return VisibleSlice(start = start, endExclusive = endExclusive)
+}
+
+@Composable
+fun <T> PagedVerticalList(
+    items: List<T>,
+    resetKey: Any?,
+    modifier: Modifier = Modifier,
+    config: PageTurnConfig = PageTurnConfig(),
+    testTag: String? = null,
+    onStateChange: ((PagedListState) -> Unit)? = null,
+    itemContent: @Composable (item: T) -> Unit
+) {
+    val density = LocalDensity.current
+    var currentPage by rememberSaveable(resetKey) { mutableIntStateOf(0) }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val availableHeightPx = with(density) { maxHeight.toPx() }
+        val rowHeightPx = with(density) { config.rowHeightDp.toPx() }
+        val rowSpacingPx = with(density) { config.rowSpacingDp.toPx() }
+        val dragThresholdPx = with(density) { config.dragThresholdDp.toPx() }
+
+        val pageSize = remember(availableHeightPx, rowHeightPx, rowSpacingPx) {
+            calculatePageSize(
+                availableHeightPx = availableHeightPx,
+                rowHeightPx = rowHeightPx,
+                rowSpacingPx = rowSpacingPx
+            )
+        }
+        val totalPages = calculateTotalPages(items.size, pageSize)
+
+        LaunchedEffect(totalPages) {
+            currentPage = clampPage(currentPage, totalPages)
+        }
+
+        val visibleSlice = remember(items, currentPage, pageSize) {
+            calculateVisibleSlice(
+                currentPage = currentPage,
+                pageSize = pageSize,
+                totalItems = items.size
+            )
+        }
+
+        val currentListState = remember(currentPage, totalPages, pageSize) {
+            PagedListState(
+                currentPage = (currentPage + 1).coerceAtLeast(1),
+                totalPages = totalPages.coerceAtLeast(1),
+                pageSize = pageSize
+            )
+        }
+
+        LaunchedEffect(currentListState) {
+            onStateChange?.invoke(currentListState)
+        }
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            var listModifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .pointerInput(totalPages, currentPage, dragThresholdPx, resetKey) {
+                    var totalDrag = 0f
+                    detectVerticalDragGestures(
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            totalDrag += dragAmount
+                        },
+                        onDragCancel = {
+                            totalDrag = 0f
+                        },
+                        onDragEnd = {
+                            val nextPage = when {
+                                totalDrag <= -dragThresholdPx -> currentPage + 1
+                                totalDrag >= dragThresholdPx -> currentPage - 1
+                                else -> currentPage
+                            }
+                            currentPage = clampPage(nextPage, totalPages)
+                            totalDrag = 0f
+                        }
+                    )
+                }
+
+            if (!testTag.isNullOrBlank()) {
+                listModifier = listModifier.testTag(testTag)
+            }
+
+            Column(
+                modifier = listModifier,
+                verticalArrangement = Arrangement.spacedBy(config.rowSpacingDp)
+            ) {
+                val displayItems = if (visibleSlice == null) {
+                    emptyList()
+                } else {
+                    items.subList(visibleSlice.start, visibleSlice.endExclusive)
+                }
+
+                displayItems.forEach { item ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(config.rowHeightDp)
+                    ) {
+                        itemContent(item)
+                    }
+                }
+            }
+
+            SidePageProgressBar(
+                currentPageZeroBased = currentPage,
+                totalPages = totalPages,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(4.dp)
+                    .then(if (!testTag.isNullOrBlank()) Modifier.testTag("${testTag}_progress") else Modifier)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SidePageProgressBar(
+    currentPageZeroBased: Int,
+    totalPages: Int,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(
+        modifier = modifier.background(MaterialTheme.colorScheme.outline)
+    ) {
+        val safeTotalPages = totalPages.coerceAtLeast(1)
+        val thumbHeightFraction = (1f / safeTotalPages.toFloat()).coerceIn(0.08f, 1f)
+        val maxOffsetFraction = (1f - thumbHeightFraction).coerceAtLeast(0f)
+        val progressFraction = if (safeTotalPages <= 1) {
+            0f
+        } else {
+            currentPageZeroBased
+                .coerceIn(0, safeTotalPages - 1)
+                .toFloat() / (safeTotalPages - 1).toFloat()
+        }
+        val offsetY = maxHeight * (maxOffsetFraction * progressFraction)
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(maxHeight * thumbHeightFraction)
+                .offset(y = offsetY)
+                .background(MaterialTheme.colorScheme.onSurface)
+        )
+    }
+}

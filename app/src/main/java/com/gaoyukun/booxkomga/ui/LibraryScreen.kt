@@ -1,28 +1,32 @@
 package com.gaoyukun.booxkomga.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.data.LibraryItem
 import com.gaoyukun.booxkomga.data.SeriesItem
-import com.gaoyukun.booxkomga.ui.common.inklessClickable
+import com.gaoyukun.booxkomga.ui.common.InkActionButton
+import com.gaoyukun.booxkomga.ui.common.InkCardRow
+import com.gaoyukun.booxkomga.ui.common.InkStatusText
+import com.gaoyukun.booxkomga.ui.common.InkTopBar
+import com.gaoyukun.booxkomga.ui.common.PageTurnConfig
+import com.gaoyukun.booxkomga.ui.common.PagedVerticalList
+import com.gaoyukun.booxkomga.ui.theme.InkTokens
 
 @Composable
 fun LibraryScreen(
@@ -37,79 +41,104 @@ fun LibraryScreen(
     onRefresh: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val locales = LocalContext.current.resources.configuration.locales
+    val isChineseLocale = locales.size() > 0 && locales[0].language.startsWith("zh")
+    val pagedRowHeight = if (isChineseLocale) 68.dp else InkTokens.rowHeight
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(
+                horizontal = InkTokens.screenHorizontalPadding,
+                vertical = InkTokens.screenVerticalPadding
+            ),
+        verticalArrangement = Arrangement.spacedBy(InkTokens.sectionSpacing)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.library_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedButton(onClick = onRefresh) { Text(stringResource(R.string.action_refresh)) }
-            Button(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
-        }
+        InkTopBar(
+            title = stringResource(R.string.library_title),
+            actions = {
+                InkActionButton(
+                    text = stringResource(R.string.action_refresh),
+                    onClick = onRefresh
+                )
+                InkActionButton(
+                    text = stringResource(R.string.action_logout),
+                    onClick = onLogout,
+                    selected = true
+                )
+            }
+        )
 
         if (error != null) {
-            Text(
+            InkStatusText(
                 text = error,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                Text(
-                    text = stringResource(R.string.library_list_title),
-                    style = MaterialTheme.typography.titleMedium
+        Text(
+            text = stringResource(R.string.library_list_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        when {
+            isLoadingLibraries -> {
+                InkStatusText(text = stringResource(R.string.library_loading))
+            }
+
+            libraries.isEmpty() -> {
+                InkStatusText(text = stringResource(R.string.library_empty))
+            }
+
+            else -> {
+                LibraryButtonGrid(
+                    libraries = libraries,
+                    selectedLibraryId = selectedLibraryId,
+                    onSelectLibrary = onSelectLibrary
+                )
+            }
+        }
+
+        Text(
+            text = stringResource(R.string.series_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+        InkStatusText(text = stringResource(R.string.series_hint_open_books))
+
+        when {
+            isLoadingSeries -> {
+                InkStatusText(
+                    text = stringResource(R.string.series_loading),
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            if (isLoadingLibraries) {
-                item { Text(stringResource(R.string.library_loading)) }
-            } else if (libraries.isEmpty()) {
-                item { Text(stringResource(R.string.library_empty)) }
-            } else {
-                items(libraries, key = { it.id }) { library ->
-                    val isSelected = library.id == selectedLibraryId
-                    LibraryItemRow(
-                        item = library,
-                        selected = isSelected,
-                        onClick = { onSelectLibrary(library.id) }
-                    )
-                }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = stringResource(R.string.series_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = stringResource(R.string.series_hint_open_books),
-                    style = MaterialTheme.typography.bodyMedium
+            selectedLibraryId == null -> {
+                InkStatusText(
+                    text = stringResource(R.string.series_select_library_hint),
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            if (isLoadingSeries) {
-                item { Text(stringResource(R.string.series_loading)) }
-            } else if (selectedLibraryId == null) {
-                item { Text(stringResource(R.string.series_select_library_hint)) }
-            } else if (series.isEmpty()) {
-                item { Text(stringResource(R.string.series_empty_in_library)) }
-            } else {
-                items(series, key = { it.id }) { seriesItem ->
+            series.isEmpty() -> {
+                InkStatusText(
+                    text = stringResource(R.string.series_empty_in_library),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            else -> {
+                PagedVerticalList(
+                    items = series,
+                    resetKey = buildSeriesResetKey(selectedLibraryId, series),
+                    modifier = Modifier.weight(1f),
+                    config = PageTurnConfig(
+                        rowHeightDp = pagedRowHeight,
+                        rowSpacingDp = InkTokens.rowSpacing,
+                        dragThresholdDp = InkTokens.dragThreshold
+                    ),
+                    testTag = "library_series_paged_list"
+                ) { seriesItem ->
                     SeriesItemRow(
                         item = seriesItem,
                         onClick = { onOpenSeries(seriesItem) }
@@ -121,37 +150,52 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun LibraryItemRow(
-    item: LibraryItem,
-    selected: Boolean,
-    onClick: () -> Unit
+private fun LibraryButtonGrid(
+    libraries: List<LibraryItem>,
+    selectedLibraryId: String?,
+    onSelectLibrary: (String) -> Unit
 ) {
-    val border = if (selected) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .inklessClickable(onClick)
-            .padding(2.dp)
-    ) {
-        androidx.compose.material3.Surface(
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            shape = MaterialTheme.shapes.medium,
-            border = border
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val columns = when {
+            maxWidth < 340.dp -> 1
+            maxWidth < 620.dp -> 2
+            else -> 3
+        }
+        val rows = remember(libraries, columns) { libraries.chunked(columns) }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
         ) {
-            Text(
-                text = item.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.bodyLarge
-            )
+            rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
+                ) {
+                    rowItems.forEach { library ->
+                        val isSelected = library.id == selectedLibraryId
+                        InkActionButton(
+                            text = library.name,
+                            selected = isSelected,
+                            onClick = { onSelectLibrary(library.id) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    repeat(columns - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
         }
     }
+}
+
+private fun buildSeriesResetKey(
+    selectedLibraryId: String?,
+    series: List<SeriesItem>
+): String {
+    val firstId = series.firstOrNull()?.id.orEmpty()
+    val lastId = series.lastOrNull()?.id.orEmpty()
+    return "${selectedLibraryId.orEmpty()}::${series.size}::$firstId::$lastId"
 }
 
 @Composable
@@ -159,27 +203,19 @@ private fun SeriesItemRow(
     item: SeriesItem,
     onClick: () -> Unit
 ) {
-    androidx.compose.material3.Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .inklessClickable(onClick),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    InkCardRow(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Text(
-                text = stringResource(R.string.series_books_count, item.booksCount),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = stringResource(R.string.series_books_count, item.booksCount),
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }

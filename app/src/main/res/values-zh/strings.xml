@@ -37,6 +37,8 @@
     <string name="books_no_series_selected">未选择系列。</string>
     <string name="books_empty_in_series">该系列下没有书籍。</string>
     <string name="books_number_label">卷号：%1$s</string>
+    <string name="page_indicator">%1$d / %2$d</string>
+    <string name="page_turn_hint_vertical">上滑或下滑翻页。</string>
 
     <string name="search_tab_title">搜索系列</string>
     <string name="search_field_label">系列关键词</string>

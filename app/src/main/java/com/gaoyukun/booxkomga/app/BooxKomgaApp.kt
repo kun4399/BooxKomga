@@ -3,7 +3,6 @@ package com.gaoyukun.booxkomga.app
 import android.content.Context
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.data.AppLanguage
@@ -33,8 +31,9 @@ import com.gaoyukun.booxkomga.ui.LoginScreen
 import com.gaoyukun.booxkomga.ui.ReaderScreen
 import com.gaoyukun.booxkomga.ui.SearchScreen
 import com.gaoyukun.booxkomga.ui.SettingsScreen
-import com.gaoyukun.booxkomga.ui.common.inklessClickable
+import com.gaoyukun.booxkomga.ui.common.InkActionButton
 import com.gaoyukun.booxkomga.ui.theme.BooxKomgaTheme
+import com.gaoyukun.booxkomga.ui.theme.InkTokens
 import java.util.Locale
 
 @Composable
@@ -163,8 +162,11 @@ private fun BottomTabBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(
+                horizontal = InkTokens.screenHorizontalPadding,
+                vertical = InkTokens.rowSpacing
+            ),
+        horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
     ) {
         BottomTabItem(
             modifier = Modifier.weight(1f),
@@ -194,31 +196,12 @@ private fun BottomTabItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val border = if (selected) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    }
-
-    Surface(
-        modifier = modifier.inklessClickable(onClick),
-        border = border,
-        shape = MaterialTheme.shapes.medium,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyLarge
-            )
-        }
-    }
+    InkActionButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        selected = selected
+    )
 }
 
 @Composable
