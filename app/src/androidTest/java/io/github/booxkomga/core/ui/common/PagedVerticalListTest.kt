@@ -84,7 +84,7 @@ class PagedVerticalListTest {
     }
 
     @Test
-    fun fixedRowsPerPage_usesConfiguredPageSizeAndShowsSecondPageItems() {
+    fun fixedRowsPerPage_clampsToMinRowHeightAndShowsSecondPageItems() {
         var listState: PagedListState? = null
         val items = (1..12).map { "Item $it" }
 
@@ -116,14 +116,14 @@ class PagedVerticalListTest {
         }
 
         composeRule.onNodeWithTag("paged_fixed_rows_progress").assertIsDisplayed()
-        composeRule.onNodeWithText("Item 10").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Item 11").assertCountEquals(0)
+        composeRule.onNodeWithText("Item 6").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Item 7").assertCountEquals(0)
         composeRule.runOnIdle {
-            assertEquals(10, listState?.pageSize)
+            assertEquals(6, listState?.pageSize)
         }
 
         composeRule.onNodeWithTag("paged_fixed_rows").performTouchInput { swipeUp() }
-        composeRule.onNodeWithText("Item 11").assertIsDisplayed()
+        composeRule.onNodeWithText("Item 7").assertIsDisplayed()
         composeRule.onNodeWithText("Item 12").assertIsDisplayed()
     }
 }

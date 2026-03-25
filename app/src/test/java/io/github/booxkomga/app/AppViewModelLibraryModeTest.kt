@@ -7,6 +7,7 @@ import io.github.booxkomga.core.data.KomgaSession
 import io.github.booxkomga.core.data.LibraryBookItem
 import io.github.booxkomga.core.data.SessionStore
 import io.github.booxkomga.core.data.StoredAppConfig
+import io.github.booxkomga.core.data.UiScaleLevel
 import io.github.booxkomga.test.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -73,9 +74,22 @@ class AppViewModelLibraryModeTest {
         assertEquals(LibraryContentMode.KEEP_READING, vm.uiState.value.libraryContentMode)
     }
 
-    private fun newViewModel(): AppViewModel {
+    @Test
+    fun updateUiScaleLevel_updatesStateAndStore() = runTest {
+        val store = FakeAppConfigStore()
+        val vm = newViewModel(store)
+        advanceUntilIdle()
+
+        vm.updateUiScaleLevel(UiScaleLevel.LARGE)
+        advanceUntilIdle()
+
+        assertEquals(UiScaleLevel.LARGE, vm.uiState.value.uiScaleLevel)
+        assertEquals(UiScaleLevel.LARGE, store.currentConfig.uiScaleLevel)
+    }
+
+    private fun newViewModel(store: FakeAppConfigStore = FakeAppConfigStore()): AppViewModel {
         return AppViewModel(
-            sessionStore = FakeAppConfigStore(),
+            sessionStore = store,
             repository = KomgaRepository(),
             localizedStringProvider = { _, _ -> "" }
         )
@@ -87,11 +101,14 @@ private class FakeAppConfigStore : AppConfigStore {
         StoredAppConfig(
             session = null,
             language = AppLanguage.EN,
+            uiScaleLevel = UiScaleLevel.DEFAULT,
             seriesRowsPerPage = SessionStore.DEFAULT_SERIES_ROWS_PER_PAGE
         )
     )
 
     override val appConfigFlow: Flow<StoredAppConfig> = flow.asStateFlow()
+    val currentConfig: StoredAppConfig
+        get() = flow.value
 
     override suspend fun saveSession(session: KomgaSession) {
         flow.value = flow.value.copy(session = session)
@@ -99,6 +116,10 @@ private class FakeAppConfigStore : AppConfigStore {
 
     override suspend fun saveLanguage(language: AppLanguage) {
         flow.value = flow.value.copy(language = language)
+    }
+
+    override suspend fun saveUiScaleLevel(uiScaleLevel: UiScaleLevel) {
+        flow.value = flow.value.copy(uiScaleLevel = uiScaleLevel)
     }
 
     override suspend fun saveSeriesRowsPerPage(rowsPerPage: Int) {

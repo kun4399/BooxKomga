@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,9 +69,13 @@ fun InkActionButton(
         selected -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.outline
     }
+    val sizedModifier = modifier.sizeIn(
+        minWidth = InkTokens.minInteractiveSize,
+        minHeight = InkTokens.minInteractiveSize
+    )
 
     Surface(
-        modifier = if (enabled) modifier.inklessClickable(onClick) else modifier,
+        modifier = if (enabled) sizedModifier.inklessClickable(onClick) else sizedModifier,
         shape = MaterialTheme.shapes.small,
         border = BorderStroke(borderWidth, borderColor),
         color = MaterialTheme.colorScheme.surface,
@@ -170,7 +175,7 @@ fun InkCardRow(
                     horizontal = InkTokens.cardInnerHorizontalPadding,
                     vertical = InkTokens.cardInnerVerticalPadding
                 ),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(InkTokens.scaled(4.dp)),
             content = content
         )
     }
@@ -213,7 +218,7 @@ fun InkLinearListRow(
             }
             .padding(horizontal = InkTokens.cardInnerHorizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp)),
         content = content
     )
 }
@@ -242,7 +247,7 @@ fun InkPageIndicator(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(InkTokens.scaled(2.dp))
     ) {
         Text(
             text = stringResource(
@@ -287,7 +292,10 @@ fun InkTextField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(
+                    horizontal = InkTokens.scaled(10.dp),
+                    vertical = InkTokens.scaled(8.dp)
+                ),
             singleLine = singleLine,
             enabled = enabled,
             textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),

@@ -7,6 +7,7 @@ import io.github.booxkomga.core.data.LibraryBookItem
 import io.github.booxkomga.core.data.LibraryItem
 import io.github.booxkomga.core.data.SeriesItem
 import io.github.booxkomga.core.data.SessionStore
+import io.github.booxkomga.core.data.UiScaleLevel
 import java.util.Locale
 
 enum class AppScreen {
@@ -34,6 +35,7 @@ data class AppUiState(
     val usernameInput: String = "",
     val passwordInput: String = "",
     val language: AppLanguage = AppLanguage.defaultFromLocale(Locale.getDefault()),
+    val uiScaleLevel: UiScaleLevel = UiScaleLevel.DEFAULT,
     val seriesRowsPerPage: Int = SessionStore.DEFAULT_SERIES_ROWS_PER_PAGE,
     val isLoggingIn: Boolean = false,
     val loginError: String? = null,

@@ -5,7 +5,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
+import io.github.booxkomga.core.data.UiScaleLevel
 
 private val EinkColorScheme = lightColorScheme(
     primary = InkBlack,
@@ -28,11 +30,19 @@ private val InkShapes = Shapes(
 )
 
 @Composable
-fun BooxKomgaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = EinkColorScheme,
-        typography = Typography,
-        shapes = InkShapes,
-        content = content
-    )
+fun BooxKomgaTheme(
+    uiScaleLevel: UiScaleLevel = UiScaleLevel.DEFAULT,
+    content: @Composable () -> Unit
+) {
+    val typography = remember(uiScaleLevel) {
+        scaledTypography(uiScaleLevel)
+    }
+    ProvideInkTokens(uiScaleLevel = uiScaleLevel) {
+        MaterialTheme(
+            colorScheme = EinkColorScheme,
+            typography = typography,
+            shapes = InkShapes,
+            content = content
+        )
+    }
 }

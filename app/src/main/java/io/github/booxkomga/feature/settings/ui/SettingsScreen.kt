@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import io.github.booxkomga.R
 import io.github.booxkomga.core.data.AppLanguage
 import io.github.booxkomga.core.data.SessionStore
+import io.github.booxkomga.core.data.UiScaleLevel
 import io.github.booxkomga.core.ui.common.InkActionButton
 import io.github.booxkomga.core.ui.common.InkStatusText
 import io.github.booxkomga.core.ui.common.InkTextField
@@ -32,6 +33,7 @@ fun SettingsScreen(
     username: String,
     password: String,
     language: AppLanguage,
+    uiScaleLevel: UiScaleLevel,
     seriesRowsPerPage: Int,
     isSaving: Boolean,
     error: String?,
@@ -41,6 +43,7 @@ fun SettingsScreen(
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
+    onUiScaleLevelChange: (UiScaleLevel) -> Unit,
     onSeriesRowsPerPageChange: (Int) -> Unit,
     onSaveAndReconnect: () -> Unit,
     onLogout: () -> Unit
@@ -130,6 +133,31 @@ fun SettingsScreen(
                 text = stringResource(R.string.language_english),
                 selected = language == AppLanguage.EN,
                 onClick = { onLanguageChange(AppLanguage.EN) }
+            )
+        }
+
+        Text(
+            text = stringResource(R.string.settings_font_size_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
+        ) {
+            InkActionButton(
+                text = stringResource(R.string.font_size_small),
+                selected = uiScaleLevel == UiScaleLevel.SMALL,
+                onClick = { onUiScaleLevelChange(UiScaleLevel.SMALL) }
+            )
+            InkActionButton(
+                text = stringResource(R.string.font_size_standard),
+                selected = uiScaleLevel == UiScaleLevel.STANDARD,
+                onClick = { onUiScaleLevelChange(UiScaleLevel.STANDARD) }
+            )
+            InkActionButton(
+                text = stringResource(R.string.font_size_large),
+                selected = uiScaleLevel == UiScaleLevel.LARGE,
+                onClick = { onUiScaleLevelChange(UiScaleLevel.LARGE) }
             )
         }
 

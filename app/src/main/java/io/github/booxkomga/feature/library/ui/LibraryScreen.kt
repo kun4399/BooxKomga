@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -157,7 +158,11 @@ fun LibraryScreen(
                             books = books
                         ),
                         modifier = Modifier.weight(1f),
-                        config = rowsPerPageListConfig(seriesRowsPerPage),
+                        config = rowsPerPageListConfig(
+                            rowsPerPage = seriesRowsPerPage,
+                            rowHeightDp = InkTokens.rowHeight,
+                            dragThresholdDp = InkTokens.dragThreshold
+                        ),
                         testTag = "library_content_paged_list"
                     ) { seriesItem ->
                         SeriesItemRow(
@@ -188,7 +193,11 @@ fun LibraryScreen(
                             books = books
                         ),
                         modifier = Modifier.weight(1f),
-                        config = rowsPerPageListConfig(seriesRowsPerPage),
+                        config = rowsPerPageListConfig(
+                            rowsPerPage = seriesRowsPerPage,
+                            rowHeightDp = InkTokens.rowHeight,
+                            dragThresholdDp = InkTokens.dragThreshold
+                        ),
                         testTag = "library_content_paged_list"
                     ) { bookItem ->
                         LibraryBookRow(
@@ -212,7 +221,7 @@ private fun LibrarySelectionRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(6.dp))
     ) {
         Text(
             text = stringResource(R.string.library_list_title),
@@ -220,7 +229,7 @@ private fun LibrarySelectionRow(
         )
         LazyRow(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(6.dp))
         ) {
             items(
                 items = libraries,
@@ -245,35 +254,39 @@ private fun LibraryContentModeRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(6.dp))
     ) {
         LibraryContentModeButton(
             text = stringResource(R.string.library_mode_all_series),
             selected = currentMode == LibraryContentMode.ALL_SERIES,
             enabled = enabled,
             onClick = { onSelectMode(LibraryContentMode.ALL_SERIES) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            testTag = "library_mode_all_series_button"
         )
         LibraryContentModeButton(
             text = stringResource(R.string.library_mode_keep_reading),
             selected = currentMode == LibraryContentMode.KEEP_READING,
             enabled = enabled,
             onClick = { onSelectMode(LibraryContentMode.KEEP_READING) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            testTag = "library_mode_keep_reading_button"
         )
         LibraryContentModeButton(
             text = stringResource(R.string.library_mode_recently_added_series),
             selected = currentMode == LibraryContentMode.RECENTLY_ADDED_SERIES,
             enabled = enabled,
             onClick = { onSelectMode(LibraryContentMode.RECENTLY_ADDED_SERIES) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            testTag = "library_mode_recently_added_series_button"
         )
         LibraryContentModeButton(
             text = stringResource(R.string.library_mode_recently_added_books),
             selected = currentMode == LibraryContentMode.RECENTLY_ADDED_BOOKS,
             enabled = enabled,
             onClick = { onSelectMode(LibraryContentMode.RECENTLY_ADDED_BOOKS) },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            testTag = "library_mode_recently_added_books_button"
         )
     }
 }
@@ -284,7 +297,8 @@ private fun LibraryContentModeButton(
     selected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    testTag: String? = null
 ) {
     val borderWidth = if (selected) InkTokens.selectedBorderWidth else InkTokens.normalBorderWidth
     val borderColor = when {
@@ -292,8 +306,14 @@ private fun LibraryContentModeButton(
         selected -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.outline
     }
+    val taggedModifier = if (testTag.isNullOrBlank()) {
+        modifier
+    } else {
+        modifier.testTag(testTag)
+    }
+
     Surface(
-        modifier = if (enabled) modifier.inklessClickable(onClick) else modifier,
+        modifier = if (enabled) taggedModifier.inklessClickable(onClick) else taggedModifier,
         shape = MaterialTheme.shapes.small,
         border = BorderStroke(borderWidth, borderColor),
         color = MaterialTheme.colorScheme.surface,
@@ -303,8 +323,8 @@ private fun LibraryContentModeButton(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(32.dp)
-                .padding(horizontal = 6.dp),
+                .sizeIn(minHeight = InkTokens.minInteractiveSize)
+                .padding(horizontal = InkTokens.scaled(6.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(

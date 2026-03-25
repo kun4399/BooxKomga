@@ -53,7 +53,7 @@ fun BooxKomgaApp() {
         viewModel.navigateBack()
     }
 
-    BooxKomgaTheme {
+    BooxKomgaTheme(uiScaleLevel = state.uiScaleLevel) {
         CompositionLocalProvider(LocalContext provides localizedContext) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
@@ -113,6 +113,7 @@ fun BooxKomgaApp() {
                                         username = state.usernameInput,
                                         password = state.passwordInput,
                                         language = state.language,
+                                        uiScaleLevel = state.uiScaleLevel,
                                         seriesRowsPerPage = state.seriesRowsPerPage,
                                         isSaving = state.isSavingSettings,
                                         error = state.settingsError,
@@ -122,6 +123,7 @@ fun BooxKomgaApp() {
                                         onUsernameChange = viewModel::updateUsername,
                                         onPasswordChange = viewModel::updatePassword,
                                         onLanguageChange = viewModel::updateLanguage,
+                                        onUiScaleLevelChange = viewModel::updateUiScaleLevel,
                                         onSeriesRowsPerPageChange = viewModel::updateSeriesRowsPerPage,
                                         onSaveAndReconnect = viewModel::saveSettingsAndReconnect,
                                         onLogout = viewModel::logout

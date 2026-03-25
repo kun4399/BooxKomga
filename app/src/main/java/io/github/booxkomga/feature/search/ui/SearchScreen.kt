@@ -39,7 +39,7 @@ fun SearchScreen(
 ) {
     val locales = LocalConfiguration.current.locales
     val isChineseLocale = locales.size() > 0 && locales[0].language.startsWith("zh")
-    val pagedRowHeight = if (isChineseLocale) 68.dp else InkTokens.rowHeight
+    val pagedRowHeight = if (isChineseLocale) InkTokens.scaled(68.dp) else InkTokens.rowHeight
 
     Column(
         modifier = Modifier
@@ -118,7 +118,11 @@ fun SearchScreen(
                     items = results,
                     resetKey = buildSearchResetKey(query, results),
                     modifier = Modifier.weight(1f),
-                    config = searchListConfig(pagedRowHeight),
+                    config = searchListConfig(
+                        rowHeightDp = pagedRowHeight,
+                        rowSpacingDp = InkTokens.rowSpacing,
+                        dragThresholdDp = InkTokens.dragThreshold
+                    ),
                     testTag = "search_series_paged_list"
                 ) { seriesItem ->
                     SearchSeriesItemRow(

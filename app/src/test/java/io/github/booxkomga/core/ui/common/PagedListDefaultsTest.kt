@@ -12,7 +12,8 @@ class PagedListDefaultsTest {
         val config = rowsPerPageListConfig(99)
 
         assertEquals(SessionStore.MAX_SERIES_ROWS_PER_PAGE, config.rowsPerPage)
-        assertEquals(InkTokens.rowHeight, config.rowHeightDp)
+        assertEquals(InkTokens.defaultRowHeight, config.rowHeightDp)
+        assertEquals(InkTokens.defaultMinInteractiveSize, config.minRowHeightDp)
         assertEquals(0.dp, config.rowSpacingDp)
         assertEquals(0.dp, config.listToProgressSpacingDp)
     }
@@ -22,7 +23,8 @@ class PagedListDefaultsTest {
         val config = searchListConfig(68.dp)
 
         assertEquals(68.dp, config.rowHeightDp)
-        assertEquals(InkTokens.rowSpacing, config.rowSpacingDp)
-        assertEquals(InkTokens.dragThreshold, config.dragThresholdDp)
+        assertEquals(InkTokens.defaultMinInteractiveSize, config.minRowHeightDp)
+        assertEquals(InkTokens.defaultRowSpacing, config.rowSpacingDp)
+        assertEquals(InkTokens.defaultDragThreshold, config.dragThresholdDp)
     }
 }

@@ -36,9 +36,10 @@ data class PagedListState(
 )
 
 data class PageTurnConfig(
-    val rowHeightDp: Dp = InkTokens.rowHeight,
-    val rowSpacingDp: Dp = InkTokens.rowSpacing,
-    val dragThresholdDp: Dp = InkTokens.dragThreshold,
+    val rowHeightDp: Dp = InkTokens.defaultRowHeight,
+    val rowSpacingDp: Dp = InkTokens.defaultRowSpacing,
+    val dragThresholdDp: Dp = InkTokens.defaultDragThreshold,
+    val minRowHeightDp: Dp = InkTokens.defaultMinInteractiveSize,
     val rowsPerPage: Int? = null,
     val fillRemainingRows: Boolean = false,
     val listToProgressSpacingDp: Dp = 6.dp
@@ -66,6 +67,34 @@ internal fun calculateDynamicRowHeightPx(
     val safeRows = rowsPerPage.coerceAtLeast(1)
     val totalSpacing = rowSpacingPx * (safeRows - 1)
     return ((availableHeightPx - totalSpacing) / safeRows.toFloat()).coerceAtLeast(1f)
+}
+
+internal fun calculateMaxRowsForMinRowHeight(
+    availableHeightPx: Float,
+    rowSpacingPx: Float,
+    minRowHeightPx: Float
+): Int {
+    val safeMinRowHeightPx = minRowHeightPx.coerceAtLeast(1f)
+    val safeRowSpacingPx = rowSpacingPx.coerceAtLeast(0f)
+    val cellHeight = safeMinRowHeightPx + safeRowSpacingPx
+    return kotlin.math.floor((availableHeightPx + safeRowSpacingPx) / cellHeight)
+        .toInt()
+        .coerceAtLeast(1)
+}
+
+internal fun calculateEffectiveRowsPerPage(
+    requestedRowsPerPage: Int,
+    availableHeightPx: Float,
+    rowSpacingPx: Float,
+    minRowHeightPx: Float
+): Int {
+    val safeRequestedRows = requestedRowsPerPage.coerceAtLeast(1)
+    val maxRows = calculateMaxRowsForMinRowHeight(
+        availableHeightPx = availableHeightPx,
+        rowSpacingPx = rowSpacingPx,
+        minRowHeightPx = minRowHeightPx
+    )
+    return safeRequestedRows.coerceAtMost(maxRows)
 }
 
 internal fun calculateTotalPages(totalItems: Int, pageSize: Int): Int {
@@ -118,25 +147,55 @@ fun <T> PagedVerticalList(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val availableHeightPx = with(density) { maxHeight.toPx() }
-        val defaultRowHeightPx = with(density) { config.rowHeightDp.toPx() }
+        val minRowHeightPx = with(density) { config.minRowHeightDp.toPx() }
+        val defaultRowHeightPx = with(density) {
+            config.rowHeightDp.toPx().coerceAtLeast(minRowHeightPx)
+        }
         val rowSpacingPx = with(density) { config.rowSpacingDp.toPx() }
         val dragThresholdPx = with(density) { config.dragThresholdDp.toPx() }
         val configuredRowsPerPage = config.rowsPerPage?.coerceAtLeast(1)
+        val effectiveRowsPerPage = remember(
+            configuredRowsPerPage,
+            availableHeightPx,
+            rowSpacingPx,
+            minRowHeightPx
+        ) {
+            configuredRowsPerPage?.let {
+                calculateEffectiveRowsPerPage(
+                    requestedRowsPerPage = it,
+                    availableHeightPx = availableHeightPx,
+                    rowSpacingPx = rowSpacingPx,
+                    minRowHeightPx = minRowHeightPx
+                )
+            }
+        }
 
-        val pageSize = remember(availableHeightPx, defaultRowHeightPx, rowSpacingPx, configuredRowsPerPage) {
-            configuredRowsPerPage ?: calculatePageSize(
+        val pageSize = remember(
+            availableHeightPx,
+            defaultRowHeightPx,
+            rowSpacingPx,
+            effectiveRowsPerPage
+        ) {
+            effectiveRowsPerPage ?: calculatePageSize(
                 availableHeightPx = availableHeightPx,
                 rowHeightPx = defaultRowHeightPx,
                 rowSpacingPx = rowSpacingPx
             )
         }
-        val rowHeightPx = remember(availableHeightPx, defaultRowHeightPx, rowSpacingPx, configuredRowsPerPage, pageSize) {
-            if (configuredRowsPerPage != null) {
+        val rowHeightPx = remember(
+            availableHeightPx,
+            defaultRowHeightPx,
+            rowSpacingPx,
+            effectiveRowsPerPage,
+            pageSize,
+            minRowHeightPx
+        ) {
+            if (effectiveRowsPerPage != null) {
                 calculateDynamicRowHeightPx(
                     availableHeightPx = availableHeightPx,
                     rowSpacingPx = rowSpacingPx,
                     rowsPerPage = pageSize
-                )
+                ).coerceAtLeast(minRowHeightPx)
             } else {
                 defaultRowHeightPx
             }
@@ -241,7 +300,7 @@ fun <T> PagedVerticalList(
                 totalPages = totalPages,
                 modifier = Modifier
                     .fillMaxHeight()
-                    .width(4.dp)
+                    .width(InkTokens.scaled(4.dp))
                     .then(if (!testTag.isNullOrBlank()) Modifier.testTag("${testTag}_progress") else Modifier)
             )
         }

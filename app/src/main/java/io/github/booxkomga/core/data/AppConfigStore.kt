@@ -9,6 +9,8 @@ interface AppConfigStore {
 
     suspend fun saveLanguage(language: AppLanguage)
 
+    suspend fun saveUiScaleLevel(uiScaleLevel: UiScaleLevel)
+
     suspend fun saveSeriesRowsPerPage(rowsPerPage: Int)
 
     suspend fun clearSession()

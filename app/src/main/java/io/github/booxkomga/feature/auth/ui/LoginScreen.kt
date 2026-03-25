@@ -19,6 +19,7 @@ import io.github.booxkomga.R
 import io.github.booxkomga.core.ui.common.InkActionButton
 import io.github.booxkomga.core.ui.common.InkStatusText
 import io.github.booxkomga.core.ui.common.InkTextField
+import io.github.booxkomga.core.ui.theme.InkTokens
 
 @Composable
 fun LoginScreen(
@@ -36,8 +37,11 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(
+                horizontal = InkTokens.scaled(20.dp),
+                vertical = InkTokens.scaled(24.dp)
+            ),
+        verticalArrangement = Arrangement.spacedBy(InkTokens.scaled(16.dp))
     ) {
         Text(
             text = stringResource(R.string.app_name),
@@ -45,7 +49,7 @@ fun LoginScreen(
         )
         InkStatusText(
             text = stringResource(R.string.login_subtitle),
-            modifier = Modifier.widthIn(max = 720.dp)
+            modifier = Modifier.widthIn(max = InkTokens.scaled(720.dp))
         )
 
         Text(
@@ -57,7 +61,7 @@ fun LoginScreen(
             onValueChange = onBaseUrlChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 720.dp),
+                .widthIn(max = InkTokens.scaled(720.dp)),
             placeholder = stringResource(R.string.login_server_url_placeholder)
         )
         if (baseUrl.trim().startsWith("http://", ignoreCase = true)) {
@@ -73,7 +77,7 @@ fun LoginScreen(
             onValueChange = onUsernameChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 720.dp)
+                .widthIn(max = InkTokens.scaled(720.dp))
         )
 
         Text(
@@ -85,7 +89,7 @@ fun LoginScreen(
             onValueChange = onPasswordChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 720.dp),
+                .widthIn(max = InkTokens.scaled(720.dp)),
             visualTransformation = PasswordVisualTransformation()
         )
 
@@ -102,7 +106,7 @@ fun LoginScreen(
             onClick = onLoginClick,
             enabled = !isLoggingIn,
             selected = true,
-            modifier = Modifier.widthIn(min = 180.dp)
+            modifier = Modifier.widthIn(min = InkTokens.scaled(180.dp))
         )
     }
 }

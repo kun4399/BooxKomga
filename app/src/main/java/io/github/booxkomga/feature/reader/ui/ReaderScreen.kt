@@ -56,6 +56,7 @@ import io.github.booxkomga.feature.reader.ReaderViewModelFactory
 import io.github.booxkomga.core.ui.common.InkActionButton
 import io.github.booxkomga.core.ui.common.InkBooleanToggleRow
 import io.github.booxkomga.core.ui.common.inklessCombinedClickable
+import io.github.booxkomga.core.ui.theme.InkTokens
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -284,12 +285,15 @@ fun ReaderScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(
+                                horizontal = InkTokens.scaled(12.dp),
+                                vertical = InkTokens.scaled(8.dp)
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp))
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp)),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             InkActionButton(
@@ -416,11 +420,11 @@ private fun ReaderSettingsPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(InkTokens.scaled(10.dp)),
+            verticalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp))
         ) {
             Text(stringResource(R.string.reader_direction_title), style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp))) {
                 DirectionButton(
                     selected = direction == ReaderReadingDirection.RIGHT_TO_LEFT,
                     text = stringResource(R.string.reader_direction_rtl),
@@ -434,7 +438,7 @@ private fun ReaderSettingsPanel(
             }
 
             Text(stringResource(R.string.reader_scale_mode_title), style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp))) {
                 DirectionButton(
                     selected = scaleMode == ReaderScaleMode.FIT_INSIDE,
                     text = stringResource(R.string.reader_scale_fit_inside),
@@ -454,7 +458,7 @@ private fun ReaderSettingsPanel(
 
             Text(stringResource(R.string.reader_layout_title), style = MaterialTheme.typography.titleMedium)
             val lockLayoutSelection = autoDoublePageOnLandscape || longPressRotateSpreadEnabled
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp))) {
                 DirectionButton(
                     selected = layout == ReaderDisplayLayout.SINGLE_PAGE,
                     text = stringResource(R.string.reader_layout_single),
@@ -715,10 +719,10 @@ private fun ReaderEmptyScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(InkTokens.scaled(16.dp)),
+        verticalArrangement = Arrangement.spacedBy(InkTokens.scaled(10.dp))
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp))) {
             InkActionButton(
                 text = stringResource(R.string.action_back),
                 onClick = onBack

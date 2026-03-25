@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import io.github.booxkomga.R
 import io.github.booxkomga.core.data.BookItem
 import io.github.booxkomga.core.data.SeriesItem
@@ -96,7 +95,11 @@ fun BooksScreen(
                     items = books,
                     resetKey = buildBooksResetKey(selectedSeries, books),
                     modifier = Modifier.weight(1f),
-                    config = rowsPerPageListConfig(rowsPerPage),
+                    config = rowsPerPageListConfig(
+                        rowsPerPage = rowsPerPage,
+                        rowHeightDp = InkTokens.rowHeight,
+                        dragThresholdDp = InkTokens.dragThreshold
+                    ),
                     testTag = "books_paged_list"
                 ) { book ->
                     BookRow(

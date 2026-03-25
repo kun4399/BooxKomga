@@ -5,6 +5,21 @@ import org.junit.Test
 
 class SessionStoreTest {
     @Test
+    fun parseUiScaleLevel_defaultsToStandardForNull() {
+        assertEquals(UiScaleLevel.STANDARD, SessionStore.parseUiScaleLevel(null))
+    }
+
+    @Test
+    fun parseUiScaleLevel_defaultsToStandardForInvalidValue() {
+        assertEquals(UiScaleLevel.STANDARD, SessionStore.parseUiScaleLevel("invalid"))
+    }
+
+    @Test
+    fun parseUiScaleLevel_parsesValidValue() {
+        assertEquals(UiScaleLevel.LARGE, SessionStore.parseUiScaleLevel("LARGE"))
+    }
+
+    @Test
     fun clampSeriesRowsPerPage_clampsBelowMinimum() {
         assertEquals(
             SessionStore.MIN_SERIES_ROWS_PER_PAGE,

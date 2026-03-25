@@ -67,6 +67,31 @@ class PagedVerticalListMathTest {
     }
 
     @Test
+    fun calculateEffectiveRowsPerPage_clampsWhenRequestedRowsWouldBreakMinHeight() {
+        assertEquals(
+            6,
+            calculateEffectiveRowsPerPage(
+                requestedRowsPerPage = 10,
+                availableHeightPx = 300f,
+                rowSpacingPx = 0f,
+                minRowHeightPx = 48f
+            )
+        )
+    }
+
+    @Test
+    fun calculateMaxRowsForMinRowHeight_accountsForRowSpacing() {
+        assertEquals(
+            6,
+            calculateMaxRowsForMinRowHeight(
+                availableHeightPx = 320f,
+                rowSpacingPx = 4f,
+                minRowHeightPx = 48f
+            )
+        )
+    }
+
+    @Test
     fun calculatePlaceholderCount_fillsRemainingRowsOnlyWhenEnabled() {
         assertEquals(
             8,

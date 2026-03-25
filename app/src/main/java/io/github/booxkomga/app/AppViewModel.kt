@@ -12,6 +12,7 @@ import io.github.booxkomga.core.data.KomgaSession
 import io.github.booxkomga.core.data.LibraryBookItem
 import io.github.booxkomga.core.data.SeriesItem
 import io.github.booxkomga.core.data.SessionStore
+import io.github.booxkomga.core.data.UiScaleLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -47,6 +48,7 @@ class AppViewModel(
                             settingsError = null,
                             settingsSuccess = null,
                             language = config.language,
+                            uiScaleLevel = config.uiScaleLevel,
                             seriesRowsPerPage = config.seriesRowsPerPage,
                             libraryContentMode = LibraryContentMode.KEEP_READING,
                             libraries = emptyList(),
@@ -75,6 +77,7 @@ class AppViewModel(
                     _uiState.update {
                         it.copy(
                             language = config.language,
+                            uiScaleLevel = config.uiScaleLevel,
                             seriesRowsPerPage = config.seriesRowsPerPage
                         )
                     }
@@ -98,6 +101,7 @@ class AppViewModel(
                         usernameInput = session.username,
                         passwordInput = session.password,
                         language = config.language,
+                        uiScaleLevel = config.uiScaleLevel,
                         seriesRowsPerPage = config.seriesRowsPerPage,
                         isLoggingIn = false,
                         loginError = null,
@@ -203,6 +207,14 @@ class AppViewModel(
         _uiState.update { it.copy(language = language) }
         viewModelScope.launch {
             sessionStore.saveLanguage(language)
+        }
+    }
+
+    fun updateUiScaleLevel(uiScaleLevel: UiScaleLevel) {
+        if (_uiState.value.uiScaleLevel == uiScaleLevel) return
+        _uiState.update { it.copy(uiScaleLevel = uiScaleLevel) }
+        viewModelScope.launch {
+            sessionStore.saveUiScaleLevel(uiScaleLevel)
         }
     }
 

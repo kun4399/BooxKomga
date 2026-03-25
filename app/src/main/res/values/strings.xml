@@ -67,6 +67,10 @@
     <string name="settings_primary_server_label">Primary server URL</string>
     <string name="settings_backup_server_label">Backup server URL</string>
     <string name="settings_language_label">Language</string>
+    <string name="settings_font_size_label">Font size</string>
+    <string name="font_size_small">Small</string>
+    <string name="font_size_standard">Standard</string>
+    <string name="font_size_large">Large</string>
     <string name="settings_series_rows_per_page_label">Series rows per page</string>
     <string name="settings_series_rows_per_page_placeholder">%1$d-%2$d</string>
     <string name="settings_series_rows_per_page_range">Range: %1$d-%2$d</string>

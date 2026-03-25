@@ -18,6 +18,7 @@ private val Context.dataStore by preferencesDataStore(name = "boox_komga_prefere
 data class StoredAppConfig(
     val session: KomgaSession?,
     val language: AppLanguage,
+    val uiScaleLevel: UiScaleLevel,
     val seriesRowsPerPage: Int
 )
 
@@ -64,6 +65,7 @@ class SessionStore(private val context: Context) : AppConfigStore {
             StoredAppConfig(
                 session = session,
                 language = AppLanguage.fromTag(preferences[KEY_LANGUAGE]),
+                uiScaleLevel = parseUiScaleLevel(preferences[KEY_UI_SCALE_LEVEL]),
                 seriesRowsPerPage = clampSeriesRowsPerPage(
                     preferences[KEY_SERIES_ROWS_PER_PAGE] ?: DEFAULT_SERIES_ROWS_PER_PAGE
                 )
@@ -107,6 +109,12 @@ class SessionStore(private val context: Context) : AppConfigStore {
         }
     }
 
+    override suspend fun saveUiScaleLevel(uiScaleLevel: UiScaleLevel) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_UI_SCALE_LEVEL] = uiScaleLevel.name
+        }
+    }
+
     override suspend fun saveSeriesRowsPerPage(rowsPerPage: Int) {
         context.dataStore.edit { prefs ->
             prefs[KEY_SERIES_ROWS_PER_PAGE] = clampSeriesRowsPerPage(rowsPerPage)
@@ -141,6 +149,10 @@ class SessionStore(private val context: Context) : AppConfigStore {
         const val MAX_SERIES_ROWS_PER_PAGE = 20
         const val DEFAULT_SERIES_ROWS_PER_PAGE = 10
 
+        internal fun parseUiScaleLevel(raw: String?): UiScaleLevel {
+            return UiScaleLevel.fromTag(raw)
+        }
+
         fun clampSeriesRowsPerPage(value: Int): Int {
             return value.coerceIn(MIN_SERIES_ROWS_PER_PAGE, MAX_SERIES_ROWS_PER_PAGE)
         }
@@ -153,6 +165,7 @@ class SessionStore(private val context: Context) : AppConfigStore {
         private val KEY_PASSWORD_ENCRYPTED: Preferences.Key<String> =
             stringPreferencesKey("password_encrypted_v1")
         private val KEY_LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language")
+        private val KEY_UI_SCALE_LEVEL: Preferences.Key<String> = stringPreferencesKey("ui_scale_level")
         private val KEY_SERIES_ROWS_PER_PAGE: Preferences.Key<Int> =
             intPreferencesKey("series_rows_per_page")
     }
