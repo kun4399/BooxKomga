@@ -9,15 +9,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.data.BookItem
+import com.gaoyukun.booxkomga.data.SessionStore
 import com.gaoyukun.booxkomga.data.SeriesItem
 import com.gaoyukun.booxkomga.ui.common.InkActionButton
-import com.gaoyukun.booxkomga.ui.common.InkCardRow
+import com.gaoyukun.booxkomga.ui.common.InkLinearListRow
 import com.gaoyukun.booxkomga.ui.common.InkStatusText
 import com.gaoyukun.booxkomga.ui.common.InkTopBar
 import com.gaoyukun.booxkomga.ui.common.PageTurnConfig
@@ -28,6 +28,7 @@ import com.gaoyukun.booxkomga.ui.theme.InkTokens
 fun BooksScreen(
     selectedSeries: SeriesItem?,
     books: List<BookItem>,
+    rowsPerPage: Int,
     isLoadingBooks: Boolean,
     error: String?,
     onBack: () -> Unit,
@@ -35,10 +36,6 @@ fun BooksScreen(
     onLogout: () -> Unit,
     onOpenBook: (BookItem) -> Unit
 ) {
-    val locales = LocalContext.current.resources.configuration.locales
-    val isChineseLocale = locales.size() > 0 && locales[0].language.startsWith("zh")
-    val pagedRowHeight = if (isChineseLocale) 68.dp else InkTokens.rowHeight
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -101,9 +98,12 @@ fun BooksScreen(
                     resetKey = buildBooksResetKey(selectedSeries, books),
                     modifier = Modifier.weight(1f),
                     config = PageTurnConfig(
-                        rowHeightDp = pagedRowHeight,
-                        rowSpacingDp = InkTokens.rowSpacing,
-                        dragThresholdDp = InkTokens.dragThreshold
+                        rowHeightDp = InkTokens.rowHeight,
+                        rowSpacingDp = 0.dp,
+                        dragThresholdDp = InkTokens.dragThreshold,
+                        rowsPerPage = SessionStore.clampSeriesRowsPerPage(rowsPerPage),
+                        fillRemainingRows = true,
+                        listToProgressSpacingDp = 0.dp
                     ),
                     testTag = "books_paged_list"
                 ) { book ->
@@ -131,13 +131,14 @@ private fun BookRow(
     item: BookItem,
     onClick: () -> Unit
 ) {
-    InkCardRow(
+    InkLinearListRow(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick
     ) {
         Text(
             text = item.title,
             style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

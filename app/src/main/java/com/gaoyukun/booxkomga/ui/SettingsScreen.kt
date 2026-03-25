@@ -9,11 +9,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.data.AppLanguage
+import com.gaoyukun.booxkomga.data.SessionStore
 import com.gaoyukun.booxkomga.ui.common.InkActionButton
 import com.gaoyukun.booxkomga.ui.common.InkStatusText
 import com.gaoyukun.booxkomga.ui.common.InkTextField
@@ -27,6 +32,7 @@ fun SettingsScreen(
     username: String,
     password: String,
     language: AppLanguage,
+    seriesRowsPerPage: Int,
     isSaving: Boolean,
     error: String?,
     success: String?,
@@ -35,9 +41,12 @@ fun SettingsScreen(
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
+    onSeriesRowsPerPageChange: (Int) -> Unit,
     onSaveAndReconnect: () -> Unit,
     onLogout: () -> Unit
 ) {
+    var rowsInput by remember(seriesRowsPerPage) { mutableStateOf(seriesRowsPerPage.toString()) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -118,6 +127,63 @@ fun SettingsScreen(
                 onClick = { onLanguageChange(AppLanguage.EN) }
             )
         }
+
+        Text(
+            text = stringResource(R.string.settings_series_rows_per_page_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
+        ) {
+            InkActionButton(
+                text = "-",
+                onClick = {
+                    onSeriesRowsPerPageChange(seriesRowsPerPage - 1)
+                    rowsInput = SessionStore.clampSeriesRowsPerPage(seriesRowsPerPage - 1).toString()
+                },
+                enabled = seriesRowsPerPage > SessionStore.MIN_SERIES_ROWS_PER_PAGE
+            )
+            InkTextField(
+                value = rowsInput,
+                onValueChange = { input ->
+                    val sanitized = input.filter { it.isDigit() }.take(2)
+                    rowsInput = sanitized
+                    val parsed = sanitized.toIntOrNull() ?: return@InkTextField
+                    when {
+                        parsed > SessionStore.MAX_SERIES_ROWS_PER_PAGE -> {
+                            onSeriesRowsPerPageChange(SessionStore.MAX_SERIES_ROWS_PER_PAGE)
+                            rowsInput = SessionStore.MAX_SERIES_ROWS_PER_PAGE.toString()
+                        }
+
+                        parsed >= SessionStore.MIN_SERIES_ROWS_PER_PAGE -> {
+                            onSeriesRowsPerPageChange(parsed)
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+                placeholder = stringResource(
+                    R.string.settings_series_rows_per_page_placeholder,
+                    SessionStore.MIN_SERIES_ROWS_PER_PAGE,
+                    SessionStore.MAX_SERIES_ROWS_PER_PAGE
+                )
+            )
+            InkActionButton(
+                text = "+",
+                onClick = {
+                    onSeriesRowsPerPageChange(seriesRowsPerPage + 1)
+                    rowsInput = SessionStore.clampSeriesRowsPerPage(seriesRowsPerPage + 1).toString()
+                },
+                enabled = seriesRowsPerPage < SessionStore.MAX_SERIES_ROWS_PER_PAGE
+            )
+        }
+        InkStatusText(
+            text = stringResource(
+                R.string.settings_series_rows_per_page_range,
+                SessionStore.MIN_SERIES_ROWS_PER_PAGE,
+                SessionStore.MAX_SERIES_ROWS_PER_PAGE
+            )
+        )
 
         if (error != null) {
             InkStatusText(text = error)

@@ -38,7 +38,10 @@ data class PagedListState(
 data class PageTurnConfig(
     val rowHeightDp: Dp = InkTokens.rowHeight,
     val rowSpacingDp: Dp = InkTokens.rowSpacing,
-    val dragThresholdDp: Dp = InkTokens.dragThreshold
+    val dragThresholdDp: Dp = InkTokens.dragThreshold,
+    val rowsPerPage: Int? = null,
+    val fillRemainingRows: Boolean = false,
+    val listToProgressSpacingDp: Dp = 6.dp
 )
 
 internal data class VisibleSlice(
@@ -53,6 +56,16 @@ internal fun calculatePageSize(
 ): Int {
     val cellHeight = (rowHeightPx + rowSpacingPx).coerceAtLeast(1f)
     return kotlin.math.floor(availableHeightPx / cellHeight).toInt().coerceAtLeast(1)
+}
+
+internal fun calculateDynamicRowHeightPx(
+    availableHeightPx: Float,
+    rowSpacingPx: Float,
+    rowsPerPage: Int
+): Float {
+    val safeRows = rowsPerPage.coerceAtLeast(1)
+    val totalSpacing = rowSpacingPx * (safeRows - 1)
+    return ((availableHeightPx - totalSpacing) / safeRows.toFloat()).coerceAtLeast(1f)
 }
 
 internal fun calculateTotalPages(totalItems: Int, pageSize: Int): Int {
@@ -80,6 +93,16 @@ internal fun calculateVisibleSlice(
     return VisibleSlice(start = start, endExclusive = endExclusive)
 }
 
+internal fun calculatePlaceholderCount(
+    visibleItemsCount: Int,
+    pageSize: Int,
+    fillRemainingRows: Boolean
+): Int {
+    if (!fillRemainingRows) return 0
+    if (visibleItemsCount <= 0) return 0
+    return (pageSize.coerceAtLeast(1) - visibleItemsCount).coerceAtLeast(0)
+}
+
 @Composable
 fun <T> PagedVerticalList(
     items: List<T>,
@@ -95,17 +118,30 @@ fun <T> PagedVerticalList(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val availableHeightPx = with(density) { maxHeight.toPx() }
-        val rowHeightPx = with(density) { config.rowHeightDp.toPx() }
+        val defaultRowHeightPx = with(density) { config.rowHeightDp.toPx() }
         val rowSpacingPx = with(density) { config.rowSpacingDp.toPx() }
         val dragThresholdPx = with(density) { config.dragThresholdDp.toPx() }
+        val configuredRowsPerPage = config.rowsPerPage?.coerceAtLeast(1)
 
-        val pageSize = remember(availableHeightPx, rowHeightPx, rowSpacingPx) {
-            calculatePageSize(
+        val pageSize = remember(availableHeightPx, defaultRowHeightPx, rowSpacingPx, configuredRowsPerPage) {
+            configuredRowsPerPage ?: calculatePageSize(
                 availableHeightPx = availableHeightPx,
-                rowHeightPx = rowHeightPx,
+                rowHeightPx = defaultRowHeightPx,
                 rowSpacingPx = rowSpacingPx
             )
         }
+        val rowHeightPx = remember(availableHeightPx, defaultRowHeightPx, rowSpacingPx, configuredRowsPerPage, pageSize) {
+            if (configuredRowsPerPage != null) {
+                calculateDynamicRowHeightPx(
+                    availableHeightPx = availableHeightPx,
+                    rowSpacingPx = rowSpacingPx,
+                    rowsPerPage = pageSize
+                )
+            } else {
+                defaultRowHeightPx
+            }
+        }
+        val rowHeightDp = with(density) { rowHeightPx.toDp() }
         val totalPages = calculateTotalPages(items.size, pageSize)
 
         LaunchedEffect(totalPages) {
@@ -134,7 +170,7 @@ fun <T> PagedVerticalList(
 
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(config.listToProgressSpacingDp)
         ) {
             var listModifier = Modifier
                 .weight(1f)
@@ -179,10 +215,24 @@ fun <T> PagedVerticalList(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(config.rowHeightDp)
+                            .height(rowHeightDp)
                     ) {
                         itemContent(item)
                     }
+                }
+
+                repeat(
+                    calculatePlaceholderCount(
+                        visibleItemsCount = displayItems.size,
+                        pageSize = pageSize,
+                        fillRemainingRows = config.fillRemainingRows
+                    )
+                ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(rowHeightDp)
+                        )
                 }
             }
 

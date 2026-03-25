@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +17,8 @@ private val Context.dataStore by preferencesDataStore(name = "boox_komga_prefere
 
 data class StoredAppConfig(
     val session: KomgaSession?,
-    val language: AppLanguage
+    val language: AppLanguage,
+    val seriesRowsPerPage: Int
 )
 
 class SessionStore(private val context: Context) {
@@ -49,7 +51,10 @@ class SessionStore(private val context: Context) {
             }
             StoredAppConfig(
                 session = session,
-                language = AppLanguage.fromTag(preferences[KEY_LANGUAGE])
+                language = AppLanguage.fromTag(preferences[KEY_LANGUAGE]),
+                seriesRowsPerPage = clampSeriesRowsPerPage(
+                    preferences[KEY_SERIES_ROWS_PER_PAGE] ?: DEFAULT_SERIES_ROWS_PER_PAGE
+                )
             )
         }
 
@@ -82,6 +87,12 @@ class SessionStore(private val context: Context) {
         }
     }
 
+    suspend fun saveSeriesRowsPerPage(rowsPerPage: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_SERIES_ROWS_PER_PAGE] = clampSeriesRowsPerPage(rowsPerPage)
+        }
+    }
+
     suspend fun clearSession() {
         context.dataStore.edit { prefs ->
             prefs.remove(KEY_PRIMARY_BASE_URL)
@@ -93,11 +104,21 @@ class SessionStore(private val context: Context) {
     }
 
     companion object {
+        const val MIN_SERIES_ROWS_PER_PAGE = 4
+        const val MAX_SERIES_ROWS_PER_PAGE = 20
+        const val DEFAULT_SERIES_ROWS_PER_PAGE = 10
+
+        fun clampSeriesRowsPerPage(value: Int): Int {
+            return value.coerceIn(MIN_SERIES_ROWS_PER_PAGE, MAX_SERIES_ROWS_PER_PAGE)
+        }
+
         private val KEY_BASE_URL_LEGACY: Preferences.Key<String> = stringPreferencesKey("base_url")
         private val KEY_PRIMARY_BASE_URL: Preferences.Key<String> = stringPreferencesKey("primary_base_url")
         private val KEY_BACKUP_BASE_URL: Preferences.Key<String> = stringPreferencesKey("backup_base_url")
         private val KEY_USERNAME: Preferences.Key<String> = stringPreferencesKey("username")
         private val KEY_PASSWORD: Preferences.Key<String> = stringPreferencesKey("password")
         private val KEY_LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language")
+        private val KEY_SERIES_ROWS_PER_PAGE: Preferences.Key<Int> =
+            intPreferencesKey("series_rows_per_page")
     }
 }

@@ -52,4 +52,45 @@ class PagedVerticalListMathTest {
         )
         assertNull(calculateVisibleSlice(currentPage = 0, pageSize = 4, totalItems = 0))
     }
+
+    @Test
+    fun calculateDynamicRowHeightPx_fillsAvailableHeightForFixedRows() {
+        assertEquals(
+            48.5f,
+            calculateDynamicRowHeightPx(
+                availableHeightPx = 200f,
+                rowSpacingPx = 2f,
+                rowsPerPage = 4
+            ),
+            0.001f
+        )
+    }
+
+    @Test
+    fun calculatePlaceholderCount_fillsRemainingRowsOnlyWhenEnabled() {
+        assertEquals(
+            8,
+            calculatePlaceholderCount(
+                visibleItemsCount = 2,
+                pageSize = 10,
+                fillRemainingRows = true
+            )
+        )
+        assertEquals(
+            0,
+            calculatePlaceholderCount(
+                visibleItemsCount = 2,
+                pageSize = 10,
+                fillRemainingRows = false
+            )
+        )
+        assertEquals(
+            0,
+            calculatePlaceholderCount(
+                visibleItemsCount = 0,
+                pageSize = 10,
+                fillRemainingRows = true
+            )
+        )
+    }
 }

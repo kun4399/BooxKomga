@@ -8,20 +8,25 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.BasicTextField
 import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.ui.theme.InkTokens
 
@@ -126,6 +131,48 @@ fun InkCardRow(
             content = content
         )
     }
+}
+
+@Composable
+fun InkLinearListRow(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    drawTopDivider: Boolean = false,
+    content: @Composable RowScope.() -> Unit
+) {
+    val clickableModifier = if (onClick != null) {
+        modifier.inklessClickable(onClick)
+    } else {
+        modifier
+    }
+    val dividerColor = MaterialTheme.colorScheme.outline
+    val dividerWidthPx = with(LocalDensity.current) { InkTokens.normalBorderWidth.toPx() }
+
+    Row(
+        modifier = clickableModifier
+            .fillMaxSize()
+            .drawBehind {
+                val stroke = Stroke(width = dividerWidthPx)
+                if (drawTopDivider) {
+                    drawLine(
+                        color = dividerColor,
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, 0f),
+                        strokeWidth = stroke.width
+                    )
+                }
+                drawLine(
+                    color = dividerColor,
+                    start = Offset(0f, size.height),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = stroke.width
+                )
+            }
+            .padding(horizontal = InkTokens.cardInnerHorizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
 }
 
 @Composable

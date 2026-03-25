@@ -38,6 +38,7 @@ data class AppUiState(
     val usernameInput: String = "",
     val passwordInput: String = "",
     val language: AppLanguage = AppLanguage.defaultFromLocale(Locale.getDefault()),
+    val seriesRowsPerPage: Int = SessionStore.DEFAULT_SERIES_ROWS_PER_PAGE,
     val isLoggingIn: Boolean = false,
     val loginError: String? = null,
     val isSavingSettings: Boolean = false,
@@ -89,6 +90,7 @@ class AppViewModel(
                             settingsError = null,
                             settingsSuccess = null,
                             language = config.language,
+                            seriesRowsPerPage = config.seriesRowsPerPage,
                             libraries = emptyList(),
                             selectedLibraryId = null,
                             isLoadingLibraries = false,
@@ -111,7 +113,10 @@ class AppViewModel(
                 val sessionKey = buildSessionKey(session)
                 if (sessionKey == observedSessionKey) {
                     _uiState.update {
-                        it.copy(language = config.language)
+                        it.copy(
+                            language = config.language,
+                            seriesRowsPerPage = config.seriesRowsPerPage
+                        )
                     }
                     return@collectLatest
                 }
@@ -128,6 +133,7 @@ class AppViewModel(
                         usernameInput = session.username,
                         passwordInput = session.password,
                         language = config.language,
+                        seriesRowsPerPage = config.seriesRowsPerPage,
                         isLoggingIn = false,
                         loginError = null,
                         isSavingSettings = false,
@@ -210,6 +216,15 @@ class AppViewModel(
         _uiState.update { it.copy(language = language) }
         viewModelScope.launch {
             sessionStore.saveLanguage(language)
+        }
+    }
+
+    fun updateSeriesRowsPerPage(rowsPerPage: Int) {
+        val clamped = SessionStore.clampSeriesRowsPerPage(rowsPerPage)
+        if (_uiState.value.seriesRowsPerPage == clamped) return
+        _uiState.update { it.copy(seriesRowsPerPage = clamped) }
+        viewModelScope.launch {
+            sessionStore.saveSeriesRowsPerPage(clamped)
         }
     }
 

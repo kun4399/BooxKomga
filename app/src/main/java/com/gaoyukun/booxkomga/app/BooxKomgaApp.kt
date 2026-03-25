@@ -81,6 +81,7 @@ fun BooxKomgaApp() {
                                         libraries = state.libraries,
                                         selectedLibraryId = state.selectedLibraryId,
                                         series = state.series,
+                                        seriesRowsPerPage = state.seriesRowsPerPage,
                                         isLoadingLibraries = state.isLoadingLibraries,
                                         isLoadingSeries = state.isLoadingSeries,
                                         error = state.dataError,
@@ -108,6 +109,7 @@ fun BooxKomgaApp() {
                                         username = state.usernameInput,
                                         password = state.passwordInput,
                                         language = state.language,
+                                        seriesRowsPerPage = state.seriesRowsPerPage,
                                         isSaving = state.isSavingSettings,
                                         error = state.settingsError,
                                         success = state.settingsSuccess,
@@ -116,6 +118,7 @@ fun BooxKomgaApp() {
                                         onUsernameChange = viewModel::updateUsername,
                                         onPasswordChange = viewModel::updatePassword,
                                         onLanguageChange = viewModel::updateLanguage,
+                                        onSeriesRowsPerPageChange = viewModel::updateSeriesRowsPerPage,
                                         onSaveAndReconnect = viewModel::saveSettingsAndReconnect,
                                         onLogout = viewModel::logout
                                     )
@@ -133,6 +136,7 @@ fun BooxKomgaApp() {
                     state.currentScreen == AppScreen.BOOKS -> BooksScreen(
                         selectedSeries = state.selectedSeries,
                         books = state.books,
+                        rowsPerPage = state.seriesRowsPerPage,
                         isLoadingBooks = state.isLoadingBooks,
                         error = state.dataError,
                         onBack = viewModel::navigateBack,

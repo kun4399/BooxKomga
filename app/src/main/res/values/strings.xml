@@ -52,6 +52,9 @@
     <string name="settings_primary_server_label">Primary server URL</string>
     <string name="settings_backup_server_label">Backup server URL</string>
     <string name="settings_language_label">Language</string>
+    <string name="settings_series_rows_per_page_label">Series rows per page</string>
+    <string name="settings_series_rows_per_page_placeholder">%1$d-%2$d</string>
+    <string name="settings_series_rows_per_page_range">Range: %1$d-%2$d</string>
     <string name="settings_save_action">Save &amp; Reconnect</string>
     <string name="settings_saving">Saving...</string>
     <string name="settings_saved_reconnected">Settings saved. Reconnected successfully.</string>

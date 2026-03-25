@@ -52,6 +52,9 @@
     <string name="settings_primary_server_label">主服务器地址</string>
     <string name="settings_backup_server_label">备用服务器地址</string>
     <string name="settings_language_label">语言</string>
+    <string name="settings_series_rows_per_page_label">系列每页条目数</string>
+    <string name="settings_series_rows_per_page_placeholder">%1$d-%2$d</string>
+    <string name="settings_series_rows_per_page_range">范围：%1$d-%2$d</string>
     <string name="settings_save_action">保存并重连</string>
     <string name="settings_saving">保存中...</string>
     <string name="settings_saved_reconnected">设置已保存，重连成功。</string>
