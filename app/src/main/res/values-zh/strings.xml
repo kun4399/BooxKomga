@@ -106,5 +106,9 @@
     <string name="reader_long_press_rotate_spread">长按旋转跨页</string>
     <string name="reader_seamless_double_page">无缝双页</string>
     <string name="reader_info_label">系列：%1$s | 跨页 %2$d/%3$d</string>
+    <string name="reader_previous_book">上一本</string>
+    <string name="reader_next_book">下一本</string>
+    <string name="reader_page_slider_label">页码 %1$d/%2$d</string>
+    <string name="reader_page_slider_unavailable">暂无页码数据。</string>
     <string name="reader_no_book_selected">未选择书籍。</string>
 </resources>

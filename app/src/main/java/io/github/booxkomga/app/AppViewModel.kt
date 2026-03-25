@@ -60,6 +60,7 @@ class AppViewModel(
                             selectedSeries = null,
                             isLoadingBooks = false,
                             books = emptyList(),
+                            readerSeriesBooks = emptyList(),
                             selectedBook = null,
                             readerParentScreen = AppScreen.BOOKS,
                             hasSearchedSeries = false,
@@ -144,6 +145,7 @@ class AppViewModel(
                 selectedBook = null,
                 isLoadingBooks = false,
                 books = emptyList(),
+                readerSeriesBooks = emptyList(),
                 dataError = null
             )
         }
@@ -380,8 +382,12 @@ class AppViewModel(
                 }
 
                 AppScreen.READER -> {
-                    val series = state.selectedSeries ?: return@launch
-                    loadBooks(session, series)
+                    val seriesId = state.selectedSeries?.id ?: return@launch
+                    loadReaderSeriesBooks(
+                        session = session,
+                        seriesId = seriesId,
+                        selectedBookId = state.selectedBook?.id
+                    )
                 }
             }
         }
@@ -400,6 +406,7 @@ class AppViewModel(
                 selectedSeries = null,
                 selectedBook = null,
                 books = emptyList(),
+                readerSeriesBooks = emptyList(),
                 dataError = null
             )
         }
@@ -420,6 +427,7 @@ class AppViewModel(
                 selectedSeries = null,
                 selectedBook = null,
                 books = emptyList(),
+                readerSeriesBooks = emptyList(),
                 dataError = null
             )
         }
@@ -444,12 +452,14 @@ class AppViewModel(
             it.copy(
                 currentScreen = AppScreen.READER,
                 selectedBook = bookItem,
+                readerSeriesBooks = it.books,
                 readerParentScreen = AppScreen.BOOKS
             )
         }
     }
 
     fun openBookFromLibraries(bookItem: LibraryBookItem) {
+        val state = _uiState.value
         _uiState.update {
             it.copy(
                 currentScreen = AppScreen.READER,
@@ -467,9 +477,29 @@ class AppViewModel(
                     title = bookItem.title,
                     number = bookItem.number
                 ),
+                readerSeriesBooks = emptyList(),
                 readerParentScreen = AppScreen.LIBRARIES
             )
         }
+
+        val session = state.session
+        if (session != null && bookItem.seriesId.isNotBlank()) {
+            viewModelScope.launch {
+                loadReaderSeriesBooks(
+                    session = session,
+                    seriesId = bookItem.seriesId,
+                    selectedBookId = bookItem.id
+                )
+            }
+        }
+    }
+
+    fun openPreviousBookFromReader() {
+        openAdjacentBookFromReader(step = -1)
+    }
+
+    fun openNextBookFromReader() {
+        openAdjacentBookFromReader(step = 1)
     }
 
     fun navigateBack() {
@@ -493,6 +523,7 @@ class AppViewModel(
                         selectedSeries = null,
                         isLoadingBooks = false,
                         books = emptyList(),
+                        readerSeriesBooks = emptyList(),
                         selectedBook = null,
                         dataError = null
                     )
@@ -517,7 +548,8 @@ class AppViewModel(
                     if (targetScreen == AppScreen.BOOKS) {
                         it.copy(
                             currentScreen = AppScreen.BOOKS,
-                            selectedBook = null
+                            selectedBook = null,
+                            readerSeriesBooks = emptyList()
                         )
                     } else {
                         it.copy(
@@ -526,7 +558,8 @@ class AppViewModel(
                             selectedSeries = null,
                             selectedBook = null,
                             isLoadingBooks = false,
-                            books = emptyList()
+                            books = emptyList(),
+                            readerSeriesBooks = emptyList()
                         )
                     }
                 }
@@ -559,6 +592,7 @@ class AppViewModel(
                 selectedSeries = seriesItem,
                 selectedBook = null,
                 books = emptyList(),
+                readerSeriesBooks = emptyList(),
                 readerParentScreen = AppScreen.BOOKS,
                 dataError = null
             )
@@ -613,6 +647,7 @@ class AppViewModel(
                 selectedLibraryId = null,
                 selectedSeries = null,
                 selectedBook = null,
+                readerSeriesBooks = emptyList(),
                 dataError = null
             )
         }
@@ -671,6 +706,7 @@ class AppViewModel(
                 isLoadingBooks = false,
                 books = emptyList(),
                 selectedBook = null,
+                readerSeriesBooks = emptyList(),
                 dataError = null
             )
         }
@@ -760,6 +796,7 @@ class AppViewModel(
                 isLoadingBooks = true,
                 selectedSeries = seriesItem,
                 books = emptyList(),
+                readerSeriesBooks = emptyList(),
                 selectedBook = null,
                 dataError = null
             )
@@ -780,6 +817,50 @@ class AppViewModel(
             it.copy(
                 isLoadingBooks = false,
                 books = result.getOrDefault(emptyList())
+            )
+        }
+    }
+
+    private suspend fun loadReaderSeriesBooks(
+        session: KomgaSession,
+        seriesId: String,
+        selectedBookId: String?
+    ) {
+        val result = repository.fetchBooks(session, seriesId)
+        if (result.isFailure) return
+
+        val books = result.getOrDefault(emptyList())
+        _uiState.update { state ->
+            val currentSelectedId = selectedBookId ?: state.selectedBook?.id
+            val matchedBook = books.firstOrNull { it.id == currentSelectedId }
+            val replaceSelected = state.selectedBook?.id == currentSelectedId
+            state.copy(
+                readerSeriesBooks = books,
+                selectedBook = if (replaceSelected) {
+                    matchedBook ?: state.selectedBook
+                } else {
+                    state.selectedBook
+                }
+            )
+        }
+    }
+
+    private fun openAdjacentBookFromReader(step: Int) {
+        val state = _uiState.value
+        val currentIndex = indexOfSelectedBook(
+            books = state.readerSeriesBooks,
+            selectedBookId = state.selectedBook?.id
+        )
+        val targetBook = adjacentBookOrNull(
+            books = state.readerSeriesBooks,
+            currentIndex = currentIndex,
+            step = step
+        ) ?: return
+
+        _uiState.update {
+            it.copy(
+                currentScreen = AppScreen.READER,
+                selectedBook = targetBook
             )
         }
     }
@@ -807,4 +888,23 @@ class AppViewModel(
     ): String {
         return localizedStringProvider(resId, language)
     }
+}
+
+internal fun indexOfSelectedBook(
+    books: List<BookItem>,
+    selectedBookId: String?
+): Int {
+    if (selectedBookId == null) return -1
+    return books.indexOfFirst { it.id == selectedBookId }
+}
+
+internal fun adjacentBookOrNull(
+    books: List<BookItem>,
+    currentIndex: Int,
+    step: Int
+): BookItem? {
+    if (currentIndex !in books.indices) return null
+    val targetIndex = currentIndex + step
+    if (targetIndex !in books.indices) return null
+    return books[targetIndex]
 }

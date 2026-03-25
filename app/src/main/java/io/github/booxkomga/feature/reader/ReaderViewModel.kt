@@ -43,6 +43,12 @@ data class ReaderUiState(
 ) {
     val currentSpread: List<Int>
         get() = spreads.getOrNull(currentSpreadIndex).orEmpty()
+
+    val currentPageAnchor: Int?
+        get() = currentSpread.firstOrNull()
+
+    val totalPages: Int
+        get() = pageNumbers.size
 }
 
 class ReaderViewModel(
@@ -264,6 +270,36 @@ class ReaderViewModel(
 
     fun onCenterTap() {
         toggleControls()
+    }
+
+    fun jumpToPage(pageNumber: Int) {
+        val state = _uiState.value
+        if (state.pageNumbers.isEmpty() || state.spreads.isEmpty()) return
+
+        val minPage = state.pageNumbers.first()
+        val maxPage = state.pageNumbers.last()
+        val clampedPage = pageNumber.coerceIn(minPage, maxPage)
+        val resolvedPage = resolveProgressAnchorPage(
+            progressPage = clampedPage,
+            pageNumbers = state.pageNumbers
+        ) ?: state.pageNumbers.first()
+        val newIndex = state.spreads.indexOfFirst { spread -> resolvedPage in spread }
+        if (newIndex < 0) return
+
+        _uiState.update { current ->
+            current.copy(
+                currentSpreadIndex = newIndex,
+                showSettings = false,
+                showControls = false,
+                longPressRotateRestorePage = if (current.longPressRotateSpreadActive) {
+                    current.spreads.getOrNull(newIndex)?.firstOrNull() ?: current.longPressRotateRestorePage
+                } else {
+                    current.longPressRotateRestorePage
+                }
+            )
+        }
+        prefetchForSpread(newIndex)
+        syncReadProgressForSpread(newIndex)
     }
 
     private fun toggleControls() {

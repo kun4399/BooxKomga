@@ -1,6 +1,7 @@
 package io.github.booxkomga.feature.reader.ui
 
 import androidx.compose.ui.layout.ContentScale
+import io.github.booxkomga.feature.reader.ReaderReadingDirection
 import io.github.booxkomga.feature.reader.ReaderScaleMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,6 +39,95 @@ class ReaderScreenLayoutTest {
         assertEquals(ContentScale.Fit, contentScaleForMode(ReaderScaleMode.FIT_INSIDE))
         assertEquals(ContentScale.FillWidth, contentScaleForMode(ReaderScaleMode.FILL_WIDTH))
         assertEquals(ContentScale.FillHeight, contentScaleForMode(ReaderScaleMode.FILL_HEIGHT))
+    }
+
+    @Test
+    fun isNextBookActionOnLeft_matchesReadingDirection() {
+        assertTrue(isNextBookActionOnLeft(ReaderReadingDirection.RIGHT_TO_LEFT))
+        assertFalse(isNextBookActionOnLeft(ReaderReadingDirection.LEFT_TO_RIGHT))
+    }
+
+    @Test
+    fun sliderFractionForPage_mapsToExpectedIndexFraction() {
+        val pageNumbers = listOf(1, 2, 3, 4, 5)
+
+        assertEquals(
+            0f,
+            sliderFractionForPage(ReaderReadingDirection.LEFT_TO_RIGHT, pageNumbers, 1),
+            0.0001f
+        )
+        assertEquals(
+            0.5f,
+            sliderFractionForPage(ReaderReadingDirection.LEFT_TO_RIGHT, pageNumbers, 3),
+            0.0001f
+        )
+        assertEquals(
+            1f,
+            sliderFractionForPage(ReaderReadingDirection.LEFT_TO_RIGHT, pageNumbers, 5),
+            0.0001f
+        )
+        assertEquals(
+            1f,
+            sliderFractionForPage(ReaderReadingDirection.RIGHT_TO_LEFT, pageNumbers, 1),
+            0.0001f
+        )
+        assertEquals(
+            0f,
+            sliderFractionForPage(ReaderReadingDirection.RIGHT_TO_LEFT, pageNumbers, 5),
+            0.0001f
+        )
+    }
+
+    @Test
+    fun pageNumberForSliderPosition_picksNearestPageByTrackPosition() {
+        val pageNumbers = listOf(1, 2, 3, 4, 5)
+        val width = 100f
+
+        assertEquals(
+            1,
+            pageNumberForSliderPosition(
+                ReaderReadingDirection.LEFT_TO_RIGHT,
+                pageNumbers,
+                0f,
+                width
+            )
+        )
+        assertEquals(
+            3,
+            pageNumberForSliderPosition(
+                ReaderReadingDirection.LEFT_TO_RIGHT,
+                pageNumbers,
+                50f,
+                width
+            )
+        )
+        assertEquals(
+            5,
+            pageNumberForSliderPosition(
+                ReaderReadingDirection.LEFT_TO_RIGHT,
+                pageNumbers,
+                100f,
+                width
+            )
+        )
+        assertEquals(
+            5,
+            pageNumberForSliderPosition(
+                ReaderReadingDirection.RIGHT_TO_LEFT,
+                pageNumbers,
+                0f,
+                width
+            )
+        )
+        assertEquals(
+            1,
+            pageNumberForSliderPosition(
+                ReaderReadingDirection.RIGHT_TO_LEFT,
+                pageNumbers,
+                100f,
+                width
+            )
+        )
     }
 
     @Test

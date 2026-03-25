@@ -57,6 +57,7 @@ data class AppUiState(
     val selectedSeries: SeriesItem? = null,
     val isLoadingBooks: Boolean = false,
     val books: List<BookItem> = emptyList(),
+    val readerSeriesBooks: List<BookItem> = emptyList(),
     val selectedBook: BookItem? = null,
     val readerParentScreen: AppScreen = AppScreen.BOOKS,
     val dataError: String? = null

@@ -290,6 +290,63 @@ class ReaderViewModelTest {
         assertEquals(listOf(3, 2, 1), repository.syncedPages)
     }
 
+    @Test
+    fun jumpToPage_movesToTargetSpreadSyncsProgressAndClosesControls() = runTest {
+        val settingsStore = FakeReaderSettingsDataSource().apply {
+            settings = ReaderSettings(layout = ReaderDisplayLayout.SINGLE_PAGE)
+        }
+        val repository = FakeReaderRepository(
+            pages = listOf(1, 2, 3, 4, 5),
+            progressPage = 1
+        )
+        val vm = ReaderViewModel(
+            session = testSession(),
+            bookId = "book-1",
+            repository = repository,
+            settingsStore = settingsStore,
+            loadOnInit = true,
+            prefetchImages = false
+        )
+
+        advanceUntilIdle()
+        vm.onCenterTap()
+        vm.toggleSettings()
+        vm.jumpToPage(4)
+        advanceUntilIdle()
+
+        assertEquals(listOf(4), vm.uiState.value.currentSpread)
+        assertFalse(vm.uiState.value.showControls)
+        assertFalse(vm.uiState.value.showSettings)
+        assertEquals(listOf(4), repository.syncedPages)
+    }
+
+    @Test
+    fun jumpToPage_outOfRangeClampsToBoundaryPages() = runTest {
+        val settingsStore = FakeReaderSettingsDataSource().apply {
+            settings = ReaderSettings(layout = ReaderDisplayLayout.SINGLE_PAGE)
+        }
+        val repository = FakeReaderRepository(
+            pages = listOf(1, 2, 3),
+            progressPage = 1
+        )
+        val vm = ReaderViewModel(
+            session = testSession(),
+            bookId = "book-1",
+            repository = repository,
+            settingsStore = settingsStore,
+            loadOnInit = true,
+            prefetchImages = false
+        )
+
+        advanceUntilIdle()
+        vm.jumpToPage(99)
+        vm.jumpToPage(-10)
+        advanceUntilIdle()
+
+        assertEquals(listOf(1), vm.uiState.value.currentSpread)
+        assertEquals(listOf(3, 1), repository.syncedPages)
+    }
+
     private fun testSession(): KomgaSession {
         return KomgaSession(
             primaryBaseUrl = "http://127.0.0.1/",

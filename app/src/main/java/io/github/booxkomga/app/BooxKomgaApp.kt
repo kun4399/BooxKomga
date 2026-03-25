@@ -155,8 +155,11 @@ fun BooxKomgaApp() {
                         session = state.session,
                         selectedSeries = state.selectedSeries,
                         selectedBook = state.selectedBook,
+                        readerSeriesBooks = state.readerSeriesBooks,
                         onBack = viewModel::navigateBack,
-                        onLogout = viewModel::logout
+                        onLogout = viewModel::logout,
+                        onOpenPreviousBook = viewModel::openPreviousBookFromReader,
+                        onOpenNextBook = viewModel::openNextBookFromReader
                     )
                 }
             }

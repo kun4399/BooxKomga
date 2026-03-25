@@ -5,11 +5,13 @@ import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,21 +26,32 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -66,8 +79,11 @@ fun ReaderScreen(
     session: KomgaSession?,
     selectedSeries: SeriesItem?,
     selectedBook: BookItem?,
+    readerSeriesBooks: List<BookItem>,
     onBack: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onOpenPreviousBook: () -> Unit,
+    onOpenNextBook: () -> Unit
 ) {
     if (session == null || selectedBook == null) {
         ReaderEmptyScreen(
@@ -86,6 +102,27 @@ fun ReaderScreen(
         )
     )
     val state by viewModel.uiState.collectAsState()
+    val selectedBookIndex = indexOfReaderBook(
+        books = readerSeriesBooks,
+        selectedBookId = selectedBook.id
+    )
+    val canOpenPreviousBook = adjacentReaderBookOrNull(
+        books = readerSeriesBooks,
+        currentIndex = selectedBookIndex,
+        step = -1
+    ) != null
+    val canOpenNextBook = adjacentReaderBookOrNull(
+        books = readerSeriesBooks,
+        currentIndex = selectedBookIndex,
+        step = 1
+    ) != null
+    val currentPage = state.currentPageAnchor ?: state.pageNumbers.firstOrNull() ?: 1
+    var sliderPreviewPage by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(state.currentSpreadIndex, state.showControls, state.showSettings) {
+        if (!state.showControls || state.showSettings) {
+            sliderPreviewPage = null
+        }
+    }
     val pagesForDisplay = if (state.readingDirection == ReaderReadingDirection.RIGHT_TO_LEFT) {
         state.currentSpread.reversed()
     } else {
@@ -363,6 +400,227 @@ fun ReaderScreen(
                 }
             }
         }
+
+        if (state.showControls && !state.showSettings) {
+            ReaderBottomControls(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .testTag(READER_BOTTOM_BAR_TEST_TAG),
+                readingDirection = state.readingDirection,
+                canOpenPreviousBook = canOpenPreviousBook,
+                canOpenNextBook = canOpenNextBook,
+                pageNumbers = state.pageNumbers,
+                currentPage = currentPage,
+                previewPage = sliderPreviewPage,
+                onPreviewPageChange = { sliderPreviewPage = it },
+                onOpenPreviousBook = onOpenPreviousBook,
+                onOpenNextBook = onOpenNextBook,
+                onJumpToPage = { page ->
+                    viewModel.jumpToPage(page)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReaderBottomControls(
+    modifier: Modifier = Modifier,
+    readingDirection: ReaderReadingDirection,
+    canOpenPreviousBook: Boolean,
+    canOpenNextBook: Boolean,
+    pageNumbers: List<Int>,
+    currentPage: Int,
+    previewPage: Int?,
+    onPreviewPageChange: (Int?) -> Unit,
+    onOpenPreviousBook: () -> Unit,
+    onOpenNextBook: () -> Unit,
+    onJumpToPage: (Int) -> Unit
+) {
+    val nextOnLeft = isNextBookActionOnLeft(readingDirection)
+    val leftLabel = if (nextOnLeft) {
+        stringResource(R.string.reader_next_book)
+    } else {
+        stringResource(R.string.reader_previous_book)
+    }
+    val rightLabel = if (nextOnLeft) {
+        stringResource(R.string.reader_previous_book)
+    } else {
+        stringResource(R.string.reader_next_book)
+    }
+    val leftEnabled = if (nextOnLeft) canOpenNextBook else canOpenPreviousBook
+    val rightEnabled = if (nextOnLeft) canOpenPreviousBook else canOpenNextBook
+    val shownPage = previewPage ?: currentPage
+    val hasPages = pageNumbers.isNotEmpty()
+    val controlRowHeight = InkTokens.scaled(74.dp).coerceAtLeast(68.dp)
+
+    Surface(
+        modifier = modifier,
+        color = Color.White,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(controlRowHeight)
+                .padding(
+                    horizontal = InkTokens.scaled(12.dp),
+                    vertical = InkTokens.scaled(8.dp)
+                ),
+            horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(8.dp)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            InkActionButton(
+                text = leftLabel,
+                onClick = if (nextOnLeft) onOpenNextBook else onOpenPreviousBook,
+                modifier = Modifier
+                    .weight(0.26f)
+                    .fillMaxHeight()
+                    .testTag(READER_LEFT_BOOK_ACTION_TEST_TAG),
+                enabled = leftEnabled
+            )
+
+            Column(
+                modifier = Modifier
+                    .weight(0.48f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(InkTokens.scaled(4.dp), Alignment.CenterVertically)
+            ) {
+                Text(
+                    text = if (hasPages) {
+                        stringResource(
+                            R.string.reader_page_slider_label,
+                            shownPage,
+                            pageNumbers.size
+                        )
+                    } else {
+                        stringResource(R.string.reader_page_slider_unavailable)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                ReaderPageSlider(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(36.dp)
+                        .testTag(READER_PAGE_SLIDER_TEST_TAG),
+                    readingDirection = readingDirection,
+                    pageNumbers = pageNumbers,
+                    currentPage = currentPage,
+                    previewPage = previewPage,
+                    onPreviewPageChange = onPreviewPageChange,
+                    onPageSelected = onJumpToPage
+                )
+            }
+
+            InkActionButton(
+                text = rightLabel,
+                onClick = if (nextOnLeft) onOpenPreviousBook else onOpenNextBook,
+                modifier = Modifier
+                    .weight(0.26f)
+                    .fillMaxHeight()
+                    .testTag(READER_RIGHT_BOOK_ACTION_TEST_TAG),
+                enabled = rightEnabled
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReaderPageSlider(
+    modifier: Modifier = Modifier,
+    readingDirection: ReaderReadingDirection,
+    pageNumbers: List<Int>,
+    currentPage: Int,
+    previewPage: Int?,
+    onPreviewPageChange: (Int?) -> Unit,
+    onPageSelected: (Int) -> Unit
+) {
+    var trackSize by remember { mutableStateOf(IntSize.Zero) }
+    val previewState by rememberUpdatedState(previewPage)
+    val currentPageState by rememberUpdatedState(currentPage)
+    val pageNumbersState by rememberUpdatedState(pageNumbers)
+    val borderWidthPx = with(LocalDensity.current) { InkTokens.normalBorderWidth.toPx() }
+    val activePage = previewPage ?: currentPage
+    val sliderFraction = sliderFractionForPage(
+        readingDirection = readingDirection,
+        pageNumbers = pageNumbers,
+        pageNumber = activePage
+    )
+
+    Box(
+        modifier = modifier
+            .background(Color.White)
+            .pointerInput(pageNumbers, trackSize) {
+                if (pageNumbers.size <= 1) return@pointerInput
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        if (trackSize.width <= 0) return@detectDragGestures
+                        onPreviewPageChange(
+                            pageNumberForSliderPosition(
+                                readingDirection = readingDirection,
+                                pageNumbers = pageNumbersState,
+                                positionX = offset.x,
+                                trackWidthPx = trackSize.width.toFloat()
+                            )
+                        )
+                    },
+                    onDrag = { change, _ ->
+                        if (trackSize.width <= 0) return@detectDragGestures
+                        onPreviewPageChange(
+                            pageNumberForSliderPosition(
+                                readingDirection = readingDirection,
+                                pageNumbers = pageNumbersState,
+                                positionX = change.position.x,
+                                trackWidthPx = trackSize.width.toFloat()
+                            )
+                        )
+                    },
+                    onDragCancel = {
+                        onPreviewPageChange(null)
+                    },
+                    onDragEnd = {
+                        onPageSelected(previewState ?: currentPageState)
+                        onPreviewPageChange(null)
+                    }
+                )
+            }
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { trackSize = it }
+        ) {
+            drawRect(color = Color.White)
+            drawRect(
+                color = Color.Black,
+                style = Stroke(width = borderWidthPx)
+            )
+            val centerY = size.height / 2f
+            val thumbRadiusPx = (size.height / 2f - borderWidthPx).coerceAtLeast(1f)
+            val trackStartX = thumbRadiusPx
+            val trackEndX = (size.width - thumbRadiusPx).coerceAtLeast(trackStartX)
+            val thumbCenterX = if (trackEndX <= trackStartX) {
+                trackStartX
+            } else {
+                trackStartX + ((trackEndX - trackStartX) * sliderFraction)
+            }
+            drawLine(
+                color = Color.Black,
+                start = Offset(trackStartX, centerY),
+                end = Offset(trackEndX, centerY),
+                strokeWidth = borderWidthPx
+            )
+            drawCircle(
+                color = Color.Black,
+                radius = thumbRadiusPx.coerceAtLeast(1f),
+                center = Offset(thumbCenterX, centerY)
+            )
+        }
     }
 }
 
@@ -632,8 +890,84 @@ internal fun useSinglePageSpreadLayout(pagesForDisplay: List<Int>): Boolean {
     return pagesForDisplay.size <= 1
 }
 
+private fun indexOfReaderBook(
+    books: List<BookItem>,
+    selectedBookId: String?
+): Int {
+    if (selectedBookId == null) return -1
+    return books.indexOfFirst { it.id == selectedBookId }
+}
+
+private fun adjacentReaderBookOrNull(
+    books: List<BookItem>,
+    currentIndex: Int,
+    step: Int
+): BookItem? {
+    if (currentIndex !in books.indices) return null
+    val targetIndex = currentIndex + step
+    if (targetIndex !in books.indices) return null
+    return books[targetIndex]
+}
+
 internal const val READER_SIDE_TAP_ZONE_WEIGHT: Float = 0.35f
 internal const val READER_CENTER_TAP_ZONE_WEIGHT: Float = 0.30f
+internal const val READER_BOTTOM_BAR_TEST_TAG: String = "reader_bottom_bar"
+internal const val READER_PAGE_SLIDER_TEST_TAG: String = "reader_page_slider"
+internal const val READER_LEFT_BOOK_ACTION_TEST_TAG: String = "reader_left_book_action"
+internal const val READER_RIGHT_BOOK_ACTION_TEST_TAG: String = "reader_right_book_action"
+
+internal fun isNextBookActionOnLeft(readingDirection: ReaderReadingDirection): Boolean {
+    return readingDirection == ReaderReadingDirection.RIGHT_TO_LEFT
+}
+
+internal fun sliderFractionForPage(
+    readingDirection: ReaderReadingDirection,
+    pageNumbers: List<Int>,
+    pageNumber: Int
+): Float {
+    if (pageNumbers.size <= 1) return 0f
+    val index = indexForPageNumber(
+        pageNumbers = pageNumbers,
+        pageNumber = pageNumber
+    )
+    val naturalFraction = (index.toFloat() / pageNumbers.lastIndex.toFloat()).coerceIn(0f, 1f)
+    return if (readingDirection == ReaderReadingDirection.RIGHT_TO_LEFT) {
+        1f - naturalFraction
+    } else {
+        naturalFraction
+    }
+}
+
+internal fun pageNumberForSliderPosition(
+    readingDirection: ReaderReadingDirection,
+    pageNumbers: List<Int>,
+    positionX: Float,
+    trackWidthPx: Float
+): Int {
+    if (pageNumbers.isEmpty()) return 1
+    if (pageNumbers.size == 1 || trackWidthPx <= 0f) return pageNumbers.first()
+    val positionFraction = (positionX / trackWidthPx).coerceIn(0f, 1f)
+    val naturalFraction = if (readingDirection == ReaderReadingDirection.RIGHT_TO_LEFT) {
+        1f - positionFraction
+    } else {
+        positionFraction
+    }
+    val index = (naturalFraction * pageNumbers.lastIndex.toFloat()).roundToInt().coerceIn(0, pageNumbers.lastIndex)
+    return pageNumbers[index]
+}
+
+private fun indexForPageNumber(
+    pageNumbers: List<Int>,
+    pageNumber: Int
+): Int {
+    if (pageNumbers.isEmpty()) return 0
+    val exactIndex = pageNumbers.indexOf(pageNumber)
+    if (exactIndex >= 0) return exactIndex
+
+    val nearestPrevious = pageNumbers.indexOfLast { it <= pageNumber }
+    if (nearestPrevious >= 0) return nearestPrevious
+    return 0
+}
 
 internal data class JoinedSpreadPlacement(
     val leftX: Float,

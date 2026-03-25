@@ -2,6 +2,7 @@ package io.github.booxkomga.app
 
 import io.github.booxkomga.core.data.AppConfigStore
 import io.github.booxkomga.core.data.AppLanguage
+import io.github.booxkomga.core.data.BookItem
 import io.github.booxkomga.core.data.KomgaRepository
 import io.github.booxkomga.core.data.KomgaSession
 import io.github.booxkomga.core.data.LibraryBookItem
@@ -85,6 +86,31 @@ class AppViewModelLibraryModeTest {
 
         assertEquals(UiScaleLevel.LARGE, vm.uiState.value.uiScaleLevel)
         assertEquals(UiScaleLevel.LARGE, store.currentConfig.uiScaleLevel)
+    }
+
+    @Test
+    fun indexOfSelectedBook_returnsExpectedIndex() {
+        val books = listOf(
+            BookItem(id = "book-1", title = "Book 1", number = "1"),
+            BookItem(id = "book-2", title = "Book 2", number = "2")
+        )
+
+        assertEquals(1, indexOfSelectedBook(books, "book-2"))
+        assertEquals(-1, indexOfSelectedBook(books, "book-3"))
+    }
+
+    @Test
+    fun adjacentBookOrNull_respectsBoundary() {
+        val books = listOf(
+            BookItem(id = "book-1", title = "Book 1", number = "1"),
+            BookItem(id = "book-2", title = "Book 2", number = "2"),
+            BookItem(id = "book-3", title = "Book 3", number = "3")
+        )
+
+        assertEquals("book-2", adjacentBookOrNull(books, currentIndex = 0, step = 1)?.id)
+        assertEquals("book-2", adjacentBookOrNull(books, currentIndex = 2, step = -1)?.id)
+        assertNull(adjacentBookOrNull(books, currentIndex = 0, step = -1))
+        assertNull(adjacentBookOrNull(books, currentIndex = 2, step = 1))
     }
 
     private fun newViewModel(store: FakeAppConfigStore = FakeAppConfigStore()): AppViewModel {
