@@ -19,3 +19,9 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Retrofit service interfaces and Kotlin serialization models used for JSON decoding.
+-keep interface io.github.booxkomga.core.data.KomgaService { *; }
+-keepclassmembers class **$$serializer { *; }
+-keep @kotlinx.serialization.Serializable class * { *; }
+-dontwarn kotlinx.serialization.**

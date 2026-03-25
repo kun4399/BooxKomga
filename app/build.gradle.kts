@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.gaoyukun.booxkomga"
+    namespace = "io.github.booxkomga"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.gaoyukun.booxkomga"
+        applicationId = "io.github.booxkomga"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -20,7 +20,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -33,6 +34,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
     packaging {
         resources {
@@ -57,7 +63,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit.serialization.converter)
     testImplementation(libs.junit)
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

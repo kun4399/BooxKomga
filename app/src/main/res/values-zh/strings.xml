@@ -77,6 +77,7 @@
 
     <string name="error_missing_login_fields">请填写服务器地址、用户名和密码。</string>
     <string name="error_request_failed">请求失败，请检查服务器与网络。</string>
+    <string name="security_http_warning">HTTP 不安全，建议尽量使用 HTTPS。</string>
 
     <string name="reader_settings">设置</string>
     <string name="reader_loading_pages">正在加载页面...</string>
