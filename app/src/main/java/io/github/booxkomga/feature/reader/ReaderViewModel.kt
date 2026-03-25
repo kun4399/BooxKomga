@@ -67,10 +67,15 @@ class ReaderViewModel(
             viewModelScope.launch {
                 val settings = settingsStore.getSettings()
                 val longPressEnabled = settings.longPressRotateSpread && !settings.autoDoublePageOnLandscape
+                val initialLayout = if (longPressEnabled) {
+                    ReaderDisplayLayout.SINGLE_PAGE
+                } else {
+                    settings.layout
+                }
                 _uiState.update {
                     it.copy(
                         readingDirection = settings.readingDirection,
-                        layout = settings.layout,
+                        layout = initialLayout,
                         scaleMode = settings.scaleMode,
                         autoDoublePageOnLandscape = settings.autoDoublePageOnLandscape,
                         seamlessDoublePage = if (longPressEnabled) true else settings.seamlessDoublePage,
@@ -139,8 +144,10 @@ class ReaderViewModel(
         }
 
         if (enabled) {
-            val anchorPage = _uiState.value.currentSpread.firstOrNull()
-            if (anchorPage != null && _uiState.value.layout != ReaderDisplayLayout.SINGLE_PAGE) {
+            val state = _uiState.value
+            val anchorPage = state.currentSpread.firstOrNull()
+            val layoutChanged = state.layout != ReaderDisplayLayout.SINGLE_PAGE
+            if (layoutChanged) {
                 _uiState.update {
                     it.copy(
                         layout = ReaderDisplayLayout.SINGLE_PAGE,
@@ -150,6 +157,7 @@ class ReaderViewModel(
                 }
                 rebuildSpreads(anchorPage = anchorPage, preferAnchorAsFirstPage = false)
             }
+            persistLayout(ReaderDisplayLayout.SINGLE_PAGE)
         } else if (wasActive) {
             val anchorPage = restorePageBeforeDisable ?: _uiState.value.currentSpread.firstOrNull() ?: return
             _uiState.update {
@@ -160,6 +168,7 @@ class ReaderViewModel(
                 )
             }
             rebuildSpreads(anchorPage = anchorPage, preferAnchorAsFirstPage = false)
+            persistLayout(ReaderDisplayLayout.SINGLE_PAGE)
         }
     }
 
@@ -234,9 +243,7 @@ class ReaderViewModel(
         val anchorPage = _uiState.value.currentSpread.firstOrNull()
         _uiState.update { it.copy(layout = layout) }
         rebuildSpreads(anchorPage = anchorPage, preferAnchorAsFirstPage = false)
-        viewModelScope.launch {
-            settingsStore.saveLayout(layout)
-        }
+        persistLayout(layout)
     }
 
     fun onLeftTap() {
@@ -361,7 +368,8 @@ class ReaderViewModel(
         val state = _uiState.value
         if (!state.autoDoublePageOnLandscape) return
 
-        val anchorPage = state.currentSpread.firstOrNull() ?: return
+        val anchorPage = state.currentSpread.firstOrNull()
+        val layoutChanged = state.layout != ReaderDisplayLayout.DOUBLE_PAGES_NO_COVER
         _uiState.update {
             it.copy(
                 layout = ReaderDisplayLayout.DOUBLE_PAGES_NO_COVER,
@@ -369,14 +377,18 @@ class ReaderViewModel(
                 showControls = false
             )
         }
-        rebuildSpreads(anchorPage = anchorPage, preferAnchorAsFirstPage = true)
+        if (layoutChanged && anchorPage != null) {
+            rebuildSpreads(anchorPage = anchorPage, preferAnchorAsFirstPage = true)
+        }
+        persistLayout(ReaderDisplayLayout.DOUBLE_PAGES_NO_COVER)
     }
 
     private fun autoSwitchToSinglePageForPortrait() {
         val state = _uiState.value
         if (!state.autoDoublePageOnLandscape) return
 
-        val anchorPage = state.currentSpread.firstOrNull() ?: return
+        val anchorPage = state.currentSpread.firstOrNull()
+        val layoutChanged = state.layout != ReaderDisplayLayout.SINGLE_PAGE
         _uiState.update {
             it.copy(
                 layout = ReaderDisplayLayout.SINGLE_PAGE,
@@ -384,7 +396,10 @@ class ReaderViewModel(
                 showControls = false
             )
         }
-        rebuildSpreads(anchorPage = anchorPage, preferAnchorAsFirstPage = false)
+        if (layoutChanged && anchorPage != null) {
+            rebuildSpreads(anchorPage = anchorPage, preferAnchorAsFirstPage = false)
+        }
+        persistLayout(ReaderDisplayLayout.SINGLE_PAGE)
     }
 
     private fun enforceAutoLayoutForCurrentOrientation(isLandscape: Boolean) {
@@ -423,6 +438,12 @@ class ReaderViewModel(
             )
         }
         rebuildSpreads(anchorPage = restorePage, preferAnchorAsFirstPage = false)
+    }
+
+    private fun persistLayout(layout: ReaderDisplayLayout) {
+        viewModelScope.launch {
+            settingsStore.saveLayout(layout)
+        }
     }
 
     private fun hasNextPage(anchorPage: Int, pages: List<Int>): Boolean {

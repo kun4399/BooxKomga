@@ -44,7 +44,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun onAutoDoublePageOnLandscapeChange_updatesStateAndPersists() = runTest {
+    fun onLayoutChange_updatesStateAndPersists() = runTest {
         val settingsStore = FakeReaderSettingsDataSource()
         val vm = ReaderViewModel(
             session = KomgaSession(
@@ -59,11 +59,37 @@ class ReaderViewModelTest {
             loadOnInit = false
         )
 
+        vm.onLayoutChange(ReaderDisplayLayout.SINGLE_PAGE)
+        advanceUntilIdle()
+
+        assertEquals(ReaderDisplayLayout.SINGLE_PAGE, vm.uiState.value.layout)
+        assertEquals(ReaderDisplayLayout.SINGLE_PAGE, settingsStore.savedLayout)
+    }
+
+    @Test
+    fun onAutoDoublePageOnLandscapeChange_updatesStateAndPersists() = runTest {
+        val settingsStore = FakeReaderSettingsDataSource()
+        val repository = FakeReaderRepository(
+            pages = listOf(1, 2, 3),
+            progressPage = 1
+        )
+        val vm = ReaderViewModel(
+            session = testSession(),
+            bookId = "book-1",
+            repository = repository,
+            settingsStore = settingsStore,
+            loadOnInit = true,
+            prefetchImages = false
+        )
+
+        advanceUntilIdle()
         vm.onAutoDoublePageOnLandscapeChange(true, isLandscape = false)
         advanceUntilIdle()
 
         assertEquals(true, vm.uiState.value.autoDoublePageOnLandscape)
+        assertEquals(ReaderDisplayLayout.SINGLE_PAGE, vm.uiState.value.layout)
         assertEquals(true, settingsStore.savedAutoDoublePageOnLandscape)
+        assertEquals(ReaderDisplayLayout.SINGLE_PAGE, settingsStore.savedLayout)
     }
 
     @Test
@@ -92,29 +118,32 @@ class ReaderViewModelTest {
     @Test
     fun onLongPressRotateSpreadChange_updatesStateAndDisablesAutoLandscapeMode() = runTest {
         val settingsStore = FakeReaderSettingsDataSource()
+        val repository = FakeReaderRepository(
+            pages = listOf(1, 2, 3),
+            progressPage = 1
+        )
         val vm = ReaderViewModel(
-            session = KomgaSession(
-                primaryBaseUrl = "http://127.0.0.1/",
-                backupBaseUrl = null,
-                username = "u",
-                password = "p"
-            ),
+            session = testSession(),
             bookId = "book-1",
-            repository = KomgaRepository(),
+            repository = repository,
             settingsStore = settingsStore,
-            loadOnInit = false
+            loadOnInit = true,
+            prefetchImages = false
         )
 
+        advanceUntilIdle()
         vm.onAutoDoublePageOnLandscapeChange(true, isLandscape = false)
         vm.onLongPressRotateSpreadChange(true, isLandscape = false)
         advanceUntilIdle()
 
         assertEquals(true, vm.uiState.value.longPressRotateSpreadEnabled)
+        assertEquals(ReaderDisplayLayout.SINGLE_PAGE, vm.uiState.value.layout)
         assertEquals(false, vm.uiState.value.autoDoublePageOnLandscape)
         assertEquals(true, vm.uiState.value.seamlessDoublePage)
         assertEquals(true, settingsStore.savedLongPressRotateSpread)
         assertEquals(false, settingsStore.savedAutoDoublePageOnLandscape)
         assertEquals(true, settingsStore.savedSeamlessDoublePage)
+        assertEquals(ReaderDisplayLayout.SINGLE_PAGE, settingsStore.savedLayout)
     }
 
     @Test
@@ -178,6 +207,34 @@ class ReaderViewModelTest {
 
         assertEquals(2, vm.uiState.value.currentSpreadIndex)
         assertEquals(listOf(5), vm.uiState.value.currentSpread)
+    }
+
+    @Test
+    fun loadOnInit_longPressRotateEnabled_usesSinglePageLayout() = runTest {
+        val settingsStore = FakeReaderSettingsDataSource().apply {
+            settings = ReaderSettings(
+                layout = ReaderDisplayLayout.DOUBLE_PAGES,
+                autoDoublePageOnLandscape = false,
+                longPressRotateSpread = true
+            )
+        }
+        val repository = FakeReaderRepository(
+            pages = listOf(1, 2, 3),
+            progressPage = 1
+        )
+        val vm = ReaderViewModel(
+            session = testSession(),
+            bookId = "book-1",
+            repository = repository,
+            settingsStore = settingsStore,
+            loadOnInit = true,
+            prefetchImages = false
+        )
+
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.longPressRotateSpreadEnabled)
+        assertEquals(ReaderDisplayLayout.SINGLE_PAGE, vm.uiState.value.layout)
     }
 
     @Test
@@ -245,6 +302,7 @@ class ReaderViewModelTest {
 
 private class FakeReaderSettingsDataSource : ReaderSettingsDataSource {
     var settings: ReaderSettings = ReaderSettings()
+    var savedLayout: ReaderDisplayLayout? = null
     var savedScaleMode: ReaderScaleMode? = null
     var savedAutoDoublePageOnLandscape: Boolean? = null
     var savedSeamlessDoublePage: Boolean? = null
@@ -254,7 +312,9 @@ private class FakeReaderSettingsDataSource : ReaderSettingsDataSource {
 
     override suspend fun saveReadingDirection(direction: ReaderReadingDirection) = Unit
 
-    override suspend fun saveLayout(layout: ReaderDisplayLayout) = Unit
+    override suspend fun saveLayout(layout: ReaderDisplayLayout) {
+        savedLayout = layout
+    }
 
     override suspend fun saveScaleMode(mode: ReaderScaleMode) {
         savedScaleMode = mode
