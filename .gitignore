@@ -1,0 +1,21 @@
+# Android/Gradle build outputs
+build/
+app/build/
+.gradle/
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Local machine/project settings
+local.properties
+.kotlin/
+
+# IDE files
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+AGENTS.md
