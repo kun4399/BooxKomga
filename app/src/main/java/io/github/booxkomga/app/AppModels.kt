@@ -59,3 +59,7 @@ data class AppUiState(
     val readerParentScreen: AppScreen = AppScreen.BOOKS,
     val dataError: String? = null
 )
+
+internal fun AppScreen.isRootScreen(): Boolean {
+    return this == AppScreen.LIBRARIES || this == AppScreen.SEARCH || this == AppScreen.SETTINGS
+}

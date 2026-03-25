@@ -73,7 +73,7 @@ fun BooxKomgaApp() {
                         onLoginClick = viewModel::login
                     )
 
-                    isRootScreen(state.currentScreen) -> {
+                    state.currentScreen.isRootScreen() -> {
                         Column(modifier = Modifier.fillMaxSize()) {
                             Box(modifier = Modifier.weight(1f)) {
                                 when (state.currentScreen) {
@@ -220,10 +220,6 @@ private fun LoadingScreen() {
     ) {
         Text(text = stringResource(R.string.loading))
     }
-}
-
-private fun isRootScreen(screen: AppScreen): Boolean {
-    return screen == AppScreen.LIBRARIES || screen == AppScreen.SEARCH || screen == AppScreen.SETTINGS
 }
 
 private fun createLocalizedContext(context: Context, language: AppLanguage): Context {

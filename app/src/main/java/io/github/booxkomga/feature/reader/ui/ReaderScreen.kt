@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +54,7 @@ import io.github.booxkomga.feature.reader.ReaderScaleMode
 import io.github.booxkomga.feature.reader.ReaderViewModel
 import io.github.booxkomga.feature.reader.ReaderViewModelFactory
 import io.github.booxkomga.core.ui.common.InkActionButton
+import io.github.booxkomga.core.ui.common.InkBooleanToggleRow
 import io.github.booxkomga.core.ui.common.inklessCombinedClickable
 import kotlin.math.max
 import kotlin.math.min
@@ -475,42 +475,24 @@ private fun ReaderSettingsPanel(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.reader_auto_double_landscape))
-                Switch(
-                    checked = autoDoublePageOnLandscape,
-                    onCheckedChange = onAutoDoublePageOnLandscapeChange
-                )
-            }
+            InkBooleanToggleRow(
+                label = stringResource(R.string.reader_auto_double_landscape),
+                checked = autoDoublePageOnLandscape,
+                onCheckedChange = onAutoDoublePageOnLandscapeChange
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.reader_long_press_rotate_spread))
-                Switch(
-                    checked = longPressRotateSpreadEnabled,
-                    onCheckedChange = onLongPressRotateSpreadChange
-                )
-            }
+            InkBooleanToggleRow(
+                label = stringResource(R.string.reader_long_press_rotate_spread),
+                checked = longPressRotateSpreadEnabled,
+                onCheckedChange = onLongPressRotateSpreadChange
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.reader_seamless_double_page))
-                Switch(
-                    checked = seamlessDoublePage,
-                    onCheckedChange = onSeamlessDoublePageChange,
-                    enabled = !longPressRotateSpreadEnabled
-                )
-            }
+            InkBooleanToggleRow(
+                label = stringResource(R.string.reader_seamless_double_page),
+                checked = seamlessDoublePage,
+                onCheckedChange = onSeamlessDoublePageChange,
+                enabled = !longPressRotateSpreadEnabled
+            )
             InkActionButton(
                 text = stringResource(R.string.action_close),
                 onClick = onClose

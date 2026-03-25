@@ -380,7 +380,13 @@ class KomgaRepository : ReaderRemoteDataSource {
     ): T {
         return try {
             request(createService(baseUrl = session.primaryBaseUrl, session = session))
-        } catch (primaryError: Throwable) {
+        } catch (primaryError: IOException) {
+            val backupBaseUrl = session.backupBaseUrl
+            if (backupBaseUrl.isNullOrBlank()) {
+                throw primaryError
+            }
+            request(createService(baseUrl = backupBaseUrl, session = session))
+        } catch (primaryError: HttpException) {
             val backupBaseUrl = session.backupBaseUrl
             if (backupBaseUrl.isNullOrBlank() || !shouldTryBackup(primaryError)) {
                 throw primaryError
@@ -389,12 +395,8 @@ class KomgaRepository : ReaderRemoteDataSource {
         }
     }
 
-    private fun shouldTryBackup(error: Throwable): Boolean {
-        return when (error) {
-            is IOException -> true
-            is HttpException -> error.code() in 500..599
-            else -> false
-        }
+    private fun shouldTryBackup(error: HttpException): Boolean {
+        return error.code() in 500..599
     }
 
     private fun mapSeriesDto(dto: KomgaSeriesDto): SeriesItem {

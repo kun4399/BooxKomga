@@ -490,8 +490,10 @@ class ReaderViewModel(
         prioritizedPages.forEach { pageNumber ->
             ensurePageLoaded(pageNumber)
         }
-        trimCache(protectedPages = prioritizedPages)
-        syncBitmapState()
+        val cacheTrimmed = trimCache(protectedPages = prioritizedPages)
+        if (cacheTrimmed) {
+            syncBitmapStateIfChanged()
+        }
     }
 
     private fun syncReadProgressForSpread(spreadIndex: Int) {
@@ -521,7 +523,6 @@ class ReaderViewModel(
     private fun ensurePageLoaded(pageNumber: Int) {
         if (bitmapCache.containsKey(pageNumber)) {
             bitmapCache[pageNumber]
-            syncBitmapState()
             return
         }
         if (loadingJobs[pageNumber]?.isActive == true) return
@@ -553,7 +554,7 @@ class ReaderViewModel(
                 if (bitmap != null) {
                     bitmapCache[pageNumber] = bitmap
                     trimCache(protectedPages = nearbyPagesForCurrentSpread())
-                    syncBitmapState()
+                    syncBitmapStateIfChanged()
                 } else {
                     _uiState.update { it.copy(error = "Failed to decode page image.") }
                 }
@@ -581,11 +582,12 @@ class ReaderViewModel(
             .toSet()
     }
 
-    private fun trimCache(protectedPages: Set<Int> = emptySet()) {
+    private fun trimCache(protectedPages: Set<Int> = emptySet()): Boolean {
         var totalBytes = bitmapCache.values.sumOf { it.allocationByteCount.toLong() }
         if (bitmapCache.size <= MAX_CACHE_PAGES && totalBytes <= MAX_CACHE_BYTES) {
-            return
+            return false
         }
+        var cacheChanged = false
 
         fun evict(skipProtected: Boolean): Boolean {
             val iterator = bitmapCache.entries.iterator()
@@ -595,6 +597,7 @@ class ReaderViewModel(
                 totalBytes -= entry.value.allocationByteCount.toLong()
                 entry.value.recycle()
                 iterator.remove()
+                cacheChanged = true
                 return true
             }
             return false
@@ -606,9 +609,18 @@ class ReaderViewModel(
             if (protectedPages.isNotEmpty()) break
             if (!evict(skipProtected = false)) break
         }
+        return cacheChanged
     }
 
-    private fun syncBitmapState() {
+    private fun syncBitmapStateIfChanged() {
+        val currentStateBitmaps = _uiState.value.loadedBitmaps
+        if (currentStateBitmaps.size == bitmapCache.size &&
+            currentStateBitmaps.entries.all { (pageNumber, bitmap) ->
+                bitmapCache[pageNumber] === bitmap
+            }
+        ) {
+            return
+        }
         _uiState.update { it.copy(loadedBitmaps = bitmapCache.toMap()) }
     }
 

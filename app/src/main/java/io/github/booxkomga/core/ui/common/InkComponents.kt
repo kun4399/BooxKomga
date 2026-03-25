@@ -95,6 +95,49 @@ fun InkActionButton(
 }
 
 @Composable
+fun InkBooleanToggleRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    trueText: String = stringResource(R.string.toggle_on),
+    falseText: String = stringResource(R.string.toggle_off)
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f)
+        )
+        InkActionButton(
+            text = falseText,
+            onClick = {
+                if (checked) {
+                    onCheckedChange(false)
+                }
+            },
+            selected = !checked,
+            enabled = enabled
+        )
+        InkActionButton(
+            text = trueText,
+            onClick = {
+                if (!checked) {
+                    onCheckedChange(true)
+                }
+            },
+            selected = checked,
+            enabled = enabled
+        )
+    }
+}
+
+@Composable
 fun InkCardRow(
     modifier: Modifier = Modifier,
     selected: Boolean = false,

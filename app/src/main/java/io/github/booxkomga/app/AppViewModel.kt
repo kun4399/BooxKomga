@@ -82,7 +82,7 @@ class AppViewModel(
                 }
 
                 observedSessionKey = sessionKey
-                val rootScreen = _uiState.value.currentScreen.takeIf(::isRootScreen) ?: AppScreen.LIBRARIES
+                val rootScreen = _uiState.value.currentScreen.takeIf { it.isRootScreen() } ?: AppScreen.LIBRARIES
                 _uiState.update {
                     it.copy(
                         isInitializing = false,
@@ -124,7 +124,7 @@ class AppViewModel(
     }
 
     fun selectRootScreen(screen: AppScreen) {
-        if (!isRootScreen(screen)) return
+        if (!screen.isRootScreen()) return
         val state = _uiState.value
         val session = state.session
         val targetMode = if (screen == AppScreen.LIBRARIES) {
@@ -770,10 +770,6 @@ class AppViewModel(
                 books = result.getOrDefault(emptyList())
             )
         }
-    }
-
-    private fun isRootScreen(screen: AppScreen): Boolean {
-        return screen == AppScreen.LIBRARIES || screen == AppScreen.SEARCH || screen == AppScreen.SETTINGS
     }
 
     private fun buildSessionKey(session: KomgaSession): String {
