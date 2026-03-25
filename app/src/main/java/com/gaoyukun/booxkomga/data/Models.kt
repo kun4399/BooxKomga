@@ -124,3 +124,9 @@ data class KomgaReadProgressDto(
     val page: Int? = null,
     val completed: Boolean? = null
 )
+
+@Serializable
+data class ReadProgressUpdateDto(
+    val completed: Boolean? = null,
+    val page: Int? = null
+)

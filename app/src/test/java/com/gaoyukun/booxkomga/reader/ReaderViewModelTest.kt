@@ -2,6 +2,7 @@ package com.gaoyukun.booxkomga.reader
 
 import com.gaoyukun.booxkomga.data.KomgaRepository
 import com.gaoyukun.booxkomga.data.KomgaSession
+import com.gaoyukun.booxkomga.data.ReaderRemoteDataSource
 import com.gaoyukun.booxkomga.data.ReaderSettings
 import com.gaoyukun.booxkomga.data.ReaderSettingsDataSource
 import com.gaoyukun.booxkomga.test.MainDispatcherRule
@@ -154,15 +155,102 @@ class ReaderViewModelTest {
         assertTrue(isPreviousPageZone(ReaderReadingDirection.LEFT_TO_RIGHT, ReaderLongPressZone.LEFT))
         assertFalse(isPreviousPageZone(ReaderReadingDirection.LEFT_TO_RIGHT, ReaderLongPressZone.RIGHT))
     }
+
+    @Test
+    fun loadOnInit_anchorsToNearestLowerProgressPage() = runTest {
+        val settingsStore = FakeReaderSettingsDataSource().apply {
+            settings = ReaderSettings(layout = ReaderDisplayLayout.SINGLE_PAGE)
+        }
+        val repository = FakeReaderRepository(
+            pages = listOf(1, 3, 5, 7),
+            progressPage = 6
+        )
+        val vm = ReaderViewModel(
+            session = testSession(),
+            bookId = "book-1",
+            repository = repository,
+            settingsStore = settingsStore,
+            loadOnInit = true,
+            prefetchImages = false
+        )
+
+        advanceUntilIdle()
+
+        assertEquals(2, vm.uiState.value.currentSpreadIndex)
+        assertEquals(listOf(5), vm.uiState.value.currentSpread)
+    }
+
+    @Test
+    fun loadOnInit_progressBeforeFirstPage_fallsBackToFirstSpread() = runTest {
+        val settingsStore = FakeReaderSettingsDataSource().apply {
+            settings = ReaderSettings(layout = ReaderDisplayLayout.SINGLE_PAGE)
+        }
+        val repository = FakeReaderRepository(
+            pages = listOf(2, 4, 6),
+            progressPage = 1
+        )
+        val vm = ReaderViewModel(
+            session = testSession(),
+            bookId = "book-1",
+            repository = repository,
+            settingsStore = settingsStore,
+            loadOnInit = true,
+            prefetchImages = false
+        )
+
+        advanceUntilIdle()
+
+        assertEquals(0, vm.uiState.value.currentSpreadIndex)
+        assertEquals(listOf(2), vm.uiState.value.currentSpread)
+    }
+
+    @Test
+    fun pageTurns_syncReadProgressAndSkipOutOfRangeTurns() = runTest {
+        val settingsStore = FakeReaderSettingsDataSource().apply {
+            settings = ReaderSettings(layout = ReaderDisplayLayout.SINGLE_PAGE)
+        }
+        val repository = FakeReaderRepository(
+            pages = listOf(1, 2, 3),
+            progressPage = 2
+        )
+        val vm = ReaderViewModel(
+            session = testSession(),
+            bookId = "book-1",
+            repository = repository,
+            settingsStore = settingsStore,
+            loadOnInit = true,
+            prefetchImages = false
+        )
+
+        advanceUntilIdle()
+        vm.onLeftTap() // page 3
+        vm.onLeftTap() // out of range, ignored
+        vm.onRightTap() // page 2
+        vm.onRightTap() // page 1
+        vm.onRightTap() // out of range, ignored
+        advanceUntilIdle()
+
+        assertEquals(listOf(3, 2, 1), repository.syncedPages)
+    }
+
+    private fun testSession(): KomgaSession {
+        return KomgaSession(
+            primaryBaseUrl = "http://127.0.0.1/",
+            backupBaseUrl = null,
+            username = "u",
+            password = "p"
+        )
+    }
 }
 
 private class FakeReaderSettingsDataSource : ReaderSettingsDataSource {
+    var settings: ReaderSettings = ReaderSettings()
     var savedScaleMode: ReaderScaleMode? = null
     var savedAutoDoublePageOnLandscape: Boolean? = null
     var savedSeamlessDoublePage: Boolean? = null
     var savedLongPressRotateSpread: Boolean? = null
 
-    override suspend fun getSettings(): ReaderSettings = ReaderSettings()
+    override suspend fun getSettings(): ReaderSettings = settings
 
     override suspend fun saveReadingDirection(direction: ReaderReadingDirection) = Unit
 
@@ -182,5 +270,37 @@ private class FakeReaderSettingsDataSource : ReaderSettingsDataSource {
 
     override suspend fun saveLongPressRotateSpread(enabled: Boolean) {
         savedLongPressRotateSpread = enabled
+    }
+}
+
+private class FakeReaderRepository(
+    private val pages: List<Int>,
+    private val progressPage: Int?
+) : ReaderRemoteDataSource {
+    val syncedPages: MutableList<Int> = mutableListOf()
+
+    override suspend fun fetchBookPages(
+        session: KomgaSession,
+        bookId: String
+    ): Result<List<Int>> = Result.success(pages)
+
+    override suspend fun fetchBookPageImage(
+        session: KomgaSession,
+        bookId: String,
+        pageNumber: Int
+    ): Result<ByteArray> = Result.failure(IllegalStateException("Not used in this test."))
+
+    override suspend fun fetchBookReadProgressPage(
+        session: KomgaSession,
+        bookId: String
+    ): Result<Int?> = Result.success(progressPage)
+
+    override suspend fun updateBookReadProgress(
+        session: KomgaSession,
+        bookId: String,
+        pageNumber: Int
+    ): Result<Unit> {
+        syncedPages += pageNumber
+        return Result.success(Unit)
     }
 }

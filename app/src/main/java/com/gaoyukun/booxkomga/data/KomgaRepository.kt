@@ -17,7 +17,31 @@ import retrofit2.HttpException
 import retrofit2.Retrofit
 import java.io.IOException
 
-class KomgaRepository {
+interface ReaderRemoteDataSource {
+    suspend fun fetchBookPages(
+        session: KomgaSession,
+        bookId: String
+    ): Result<List<Int>>
+
+    suspend fun fetchBookPageImage(
+        session: KomgaSession,
+        bookId: String,
+        pageNumber: Int
+    ): Result<ByteArray>
+
+    suspend fun fetchBookReadProgressPage(
+        session: KomgaSession,
+        bookId: String
+    ): Result<Int?>
+
+    suspend fun updateBookReadProgress(
+        session: KomgaSession,
+        bookId: String,
+        pageNumber: Int
+    ): Result<Unit>
+}
+
+class KomgaRepository : ReaderRemoteDataSource {
     private val json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false
@@ -171,7 +195,7 @@ class KomgaRepository {
         }
     }.mapError()
 
-    suspend fun fetchBookPages(
+    override suspend fun fetchBookPages(
         session: KomgaSession,
         bookId: String
     ): Result<List<Int>> = runCatching {
@@ -180,13 +204,36 @@ class KomgaRepository {
         }
     }.mapError()
 
-    suspend fun fetchBookPageImage(
+    override suspend fun fetchBookPageImage(
         session: KomgaSession,
         bookId: String,
         pageNumber: Int
     ): Result<ByteArray> = runCatching {
         withFailover(session) { service ->
             service.getBookPageImage(bookId = bookId, pageNumber = pageNumber).bytes()
+        }
+    }.mapError()
+
+    override suspend fun fetchBookReadProgressPage(
+        session: KomgaSession,
+        bookId: String
+    ): Result<Int?> = runCatching {
+        withFailover(session) { service ->
+            service.getBookById(bookId).readProgress?.page
+        }
+    }.mapError()
+
+    override suspend fun updateBookReadProgress(
+        session: KomgaSession,
+        bookId: String,
+        pageNumber: Int
+    ): Result<Unit> = runCatching {
+        withFailover(session) { service ->
+            service.markBookReadProgress(
+                bookId = bookId,
+                update = ReadProgressUpdateDto(page = pageNumber)
+            )
+            Unit
         }
     }.mapError()
 

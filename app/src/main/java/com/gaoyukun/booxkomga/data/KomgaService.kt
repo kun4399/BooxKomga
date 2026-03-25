@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonElement
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -56,10 +57,21 @@ interface KomgaService {
         @Query("size") size: Int = 200
     ): KomgaPageResponse<KomgaBookDto>
 
+    @GET("api/v1/books/{bookId}")
+    suspend fun getBookById(
+        @Path("bookId") bookId: String
+    ): KomgaBookDto
+
     @GET("api/v1/books/{bookId}/pages")
     suspend fun getBookPagesRaw(
         @Path("bookId") bookId: String
     ): JsonElement
+
+    @PATCH("api/v1/books/{bookId}/read-progress")
+    suspend fun markBookReadProgress(
+        @Path("bookId") bookId: String,
+        @Body update: ReadProgressUpdateDto
+    )
 
     @GET("api/v1/books/{bookId}/pages/{pageNumber}")
     suspend fun getBookPageImage(

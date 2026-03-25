@@ -8,10 +8,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gaoyukun.booxkomga.data.KomgaRepository
 import com.gaoyukun.booxkomga.data.KomgaSession
+import com.gaoyukun.booxkomga.data.ReaderRemoteDataSource
 import com.gaoyukun.booxkomga.data.ReaderSettingsDataSource
 import com.gaoyukun.booxkomga.data.ReaderSettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -44,16 +47,19 @@ data class ReaderUiState(
 class ReaderViewModel(
     private val session: KomgaSession,
     private val bookId: String,
-    private val repository: KomgaRepository,
+    private val repository: ReaderRemoteDataSource,
     private val settingsStore: ReaderSettingsDataSource,
-    private val loadOnInit: Boolean = true
+    private val loadOnInit: Boolean = true,
+    private val prefetchImages: Boolean = true
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ReaderUiState())
     val uiState = _uiState.asStateFlow()
 
     private val bitmapCache = linkedMapOf<Int, Bitmap>()
     private val loadingJobs = mutableMapOf<Int, Job>()
+    private val progressSyncInFlight = mutableSetOf<Int>()
     private var lastOrientationIsLandscape: Boolean? = null
+    private var lastSyncedPage: Int? = null
 
     init {
         if (loadOnInit) {
@@ -263,6 +269,9 @@ class ReaderViewModel(
     }
 
     private suspend fun loadPages() {
+        lastSyncedPage = null
+        progressSyncInFlight.clear()
+
         _uiState.update {
             it.copy(
                 isLoadingPages = true,
@@ -278,10 +287,22 @@ class ReaderViewModel(
             )
         }
 
-        val pagesResult = repository.fetchBookPages(
-            session = session,
-            bookId = bookId
-        )
+        val (pagesResult, progressResult) = coroutineScope {
+            val pagesDeferred = async {
+                repository.fetchBookPages(
+                    session = session,
+                    bookId = bookId
+                )
+            }
+            val progressDeferred = async {
+                repository.fetchBookReadProgressPage(
+                    session = session,
+                    bookId = bookId
+                )
+            }
+            pagesDeferred.await() to progressDeferred.await()
+        }
+
         pagesResult.onFailure { error ->
             _uiState.update {
                 it.copy(
@@ -292,13 +313,21 @@ class ReaderViewModel(
             return
         }
 
+        val pageNumbers = pagesResult.getOrDefault(emptyList())
+        val anchorPage = resolveProgressAnchorPage(
+            progressPage = progressResult.getOrNull(),
+            pageNumbers = pageNumbers
+        )
+
         _uiState.update {
             it.copy(
                 isLoadingPages = false,
-                pageNumbers = pagesResult.getOrDefault(emptyList())
+                pageNumbers = pageNumbers
             )
         }
-        rebuildSpreads(anchorPage = null, preferAnchorAsFirstPage = false)
+
+        rebuildSpreads(anchorPage = anchorPage, preferAnchorAsFirstPage = false)
+        lastSyncedPage = anchorPage
     }
 
     private fun rebuildSpreads(anchorPage: Int?, preferAnchorAsFirstPage: Boolean) {
@@ -315,6 +344,7 @@ class ReaderViewModel(
                 spreads.indexOfFirst { spread -> spread.firstOrNull() == anchorPage }
                     .takeIf { it >= 0 }
                     ?: spreads.indexOfFirst { spread -> anchorPage in spread }.coerceAtLeast(0)
+
             else -> spreads.indexOfFirst { spread -> anchorPage in spread }.coerceAtLeast(0)
         }
         _uiState.update {
@@ -423,6 +453,7 @@ class ReaderViewModel(
             )
         }
         prefetchForSpread(newIndex)
+        syncReadProgressForSpread(newIndex)
     }
 
     private fun previousSpread() {
@@ -442,9 +473,12 @@ class ReaderViewModel(
             )
         }
         prefetchForSpread(newIndex)
+        syncReadProgressForSpread(newIndex)
     }
 
     private fun prefetchForSpread(spreadIndex: Int) {
+        if (!prefetchImages) return
+
         val spreads = _uiState.value.spreads
         if (spreads.isEmpty()) return
 
@@ -456,6 +490,30 @@ class ReaderViewModel(
 
         retainPages.forEach { pageNumber ->
             ensurePageLoaded(pageNumber)
+        }
+    }
+
+    private fun syncReadProgressForSpread(spreadIndex: Int) {
+        val targetPage = _uiState.value.spreads
+            .getOrNull(spreadIndex)
+            ?.maxOrNull()
+            ?: return
+
+        if (targetPage == lastSyncedPage) return
+        if (!progressSyncInFlight.add(targetPage)) return
+        lastSyncedPage = targetPage
+
+        viewModelScope.launch {
+            val result = repository.updateBookReadProgress(
+                session = session,
+                bookId = bookId,
+                pageNumber = targetPage
+            )
+            if (result.isFailure && lastSyncedPage == targetPage) {
+                // Allow retry on future page turns when this sync fails.
+                lastSyncedPage = null
+            }
+            progressSyncInFlight.remove(targetPage)
         }
     }
 
@@ -529,6 +587,7 @@ class ReaderViewModel(
         loadingJobs.values.forEach { it.cancel() }
         bitmapCache.values.forEach { it.recycle() }
         bitmapCache.clear()
+        progressSyncInFlight.clear()
     }
 }
 
@@ -556,6 +615,21 @@ internal fun isPreviousPageZone(
         ReaderReadingDirection.RIGHT_TO_LEFT -> zone == ReaderLongPressZone.RIGHT
         ReaderReadingDirection.LEFT_TO_RIGHT -> zone == ReaderLongPressZone.LEFT
     }
+}
+
+internal fun resolveProgressAnchorPage(
+    progressPage: Int?,
+    pageNumbers: List<Int>
+): Int? {
+    if (pageNumbers.isEmpty()) return null
+    if (progressPage == null) return null
+    if (progressPage in pageNumbers) return progressPage
+
+    val nearestPrevious = pageNumbers
+        .asSequence()
+        .filter { it <= progressPage }
+        .maxOrNull()
+    return nearestPrevious ?: pageNumbers.first()
 }
 
 class ReaderViewModelFactory(

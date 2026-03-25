@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -174,7 +172,7 @@ fun ReaderScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(READER_SIDE_TAP_ZONE_WEIGHT)
                         .fillMaxWidth()
                         .inklessCombinedClickable(
                             onClick = viewModel::onLeftTap,
@@ -188,7 +186,7 @@ fun ReaderScreen(
                 )
                 Box(
                     modifier = Modifier
-                        .height(88.dp)
+                        .weight(READER_CENTER_TAP_ZONE_WEIGHT)
                         .fillMaxWidth()
                         .inklessCombinedClickable(
                             onClick = viewModel::onCenterTap,
@@ -202,7 +200,7 @@ fun ReaderScreen(
                 )
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(READER_SIDE_TAP_ZONE_WEIGHT)
                         .fillMaxWidth()
                         .inklessCombinedClickable(
                             onClick = viewModel::onRightTap,
@@ -223,7 +221,7 @@ fun ReaderScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(READER_SIDE_TAP_ZONE_WEIGHT)
                         .fillMaxHeight()
                         .inklessCombinedClickable(
                             onClick = viewModel::onLeftTap,
@@ -237,7 +235,7 @@ fun ReaderScreen(
                 )
                 Box(
                     modifier = Modifier
-                        .width(88.dp)
+                        .weight(READER_CENTER_TAP_ZONE_WEIGHT)
                         .fillMaxHeight()
                         .inklessCombinedClickable(
                             onClick = viewModel::onCenterTap,
@@ -251,7 +249,7 @@ fun ReaderScreen(
                 )
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(READER_SIDE_TAP_ZONE_WEIGHT)
                         .fillMaxHeight()
                         .inklessCombinedClickable(
                             onClick = viewModel::onRightTap,
@@ -279,7 +277,7 @@ fun ReaderScreen(
             ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color.White.copy(alpha = 0.95f),
+                    color = Color.White,
                     tonalElevation = 0.dp,
                     shadowElevation = 0.dp
                 ) {
@@ -410,7 +408,7 @@ private fun ReaderSettingsPanel(
     val scrollState = rememberScrollState()
     Surface(
         modifier = modifier,
-        color = Color.White.copy(alpha = 0.95f),
+        color = Color.White,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {
@@ -647,6 +645,9 @@ internal fun contentScaleForMode(mode: ReaderScaleMode): ContentScale {
 internal fun useSinglePageSpreadLayout(pagesForDisplay: List<Int>): Boolean {
     return pagesForDisplay.size <= 1
 }
+
+internal const val READER_SIDE_TAP_ZONE_WEIGHT: Float = 0.35f
+internal const val READER_CENTER_TAP_ZONE_WEIGHT: Float = 0.30f
 
 internal data class JoinedSpreadPlacement(
     val leftX: Float,

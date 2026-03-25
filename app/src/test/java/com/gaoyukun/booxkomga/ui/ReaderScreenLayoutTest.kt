@@ -19,6 +19,21 @@ class ReaderScreenLayoutTest {
     }
 
     @Test
+    fun tapZoneWeights_matchRequestedRatio() {
+        assertEquals(0.35f, READER_SIDE_TAP_ZONE_WEIGHT, 0.0001f)
+        assertEquals(0.30f, READER_CENTER_TAP_ZONE_WEIGHT, 0.0001f)
+    }
+
+    @Test
+    fun tapZoneWeights_sumToOne() {
+        assertEquals(
+            1f,
+            READER_SIDE_TAP_ZONE_WEIGHT + READER_CENTER_TAP_ZONE_WEIGHT + READER_SIDE_TAP_ZONE_WEIGHT,
+            0.0001f
+        )
+    }
+
+    @Test
     fun contentScaleForMode_mapsExpectedScaleType() {
         assertEquals(ContentScale.Fit, contentScaleForMode(ReaderScaleMode.FIT_INSIDE))
         assertEquals(ContentScale.FillWidth, contentScaleForMode(ReaderScaleMode.FILL_WIDTH))
