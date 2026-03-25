@@ -1,0 +1,6 @@
+# Copy this file to signing.properties and fill in values, or run:
+# ./scripts/init-release-signing.sh
+storeFile=/absolute/path/to/booxkomga-release.jks
+storePassword=replace_with_store_password
+keyAlias=booxkomga-release
+keyPassword=replace_with_key_password

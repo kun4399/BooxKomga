@@ -9,6 +9,8 @@ captures/
 # Local machine/project settings
 local.properties
 .kotlin/
+signing.properties
+.local/
 
 # IDE files
 .idea/

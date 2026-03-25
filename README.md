@@ -1,61 +1,41 @@
 # BooxKomga
 
-一个面向墨水屏平板的 Komga Android 客户端，强调黑白灰视觉、无动画、快速响应和低内存占用。
+BooxKomga is an Android client for Komga designed for e-ink reading devices.  
+The app focuses on a clean black/white/gray interface, no animations, and smooth low-memory reading performance.
 
-## 设计目标
+## Features
 
-- 简洁 UI：仅黑/白/灰配色，强调阅读信息密度
-- 无动画：避免转场和微动效带来的拖影和延迟
-- 性能优先：降低对象分配，保障翻页和列表流畅
-- 隐私优先：登录凭据加密存储，禁用系统备份
+- Connect to Komga server (primary + backup server URL)
+- Library browsing:
+  - Keep Reading
+  - All Series
+  - Recently Added Series
+  - Recently Added Books
+- Global series search
+- Reader features:
+  - Left/center/right tap zones
+  - Single page / double page layouts
+  - Reading direction switch (RTL/LTR)
+  - Scale modes
+  - Auto double-page in landscape
+  - Long-press rotate spread
+  - Read progress sync
 
-## 当前能力
+## Screenshots
 
-- 连接 Komga（主/备服务器地址）
-- 书库浏览：全部系列、继续阅读、最近新增系列、最近新增书籍
-- 全局系列搜索
-- 章节/卷列表浏览与阅读
-- 阅读器：
-  - 左中右点击区域翻页/菜单
-  - 单页/双页布局
-  - 阅读方向切换
-  - 缩放模式切换
-  - 横屏自动双页
-  - 长按旋转跨页
-  - 阅读进度同步
+![Library/Home](docs/screenshots/home.png)
+![Reader](docs/screenshots/reader.png)
+![Settings](docs/screenshots/settings.png)
 
-## 安全与隐私
+## Local Development
 
-- 凭据安全：密码使用 Android Keystore（AES-GCM）加密后持久化
-- 明文迁移：旧版本明文密码会在首次读取后自动迁移为密文
-- 备份策略：`allowBackup=false`，并通过备份规则显式排除数据
-- HTTP 兼容：保留局域网 Komga 常见 `http://` 场景，同时在 UI 中明确提示风险
+Requirements:
 
-## 架构概览（单模块）
+- Android Studio (latest stable)
+- JDK 17
+- Android SDK (compileSdk 36)
 
-```text
-app/
-  app/                  # 应用壳、导航、主状态机
-  core/data/            # 模型、仓库、网络接口、存储
-  core/ui/common/       # 通用无墨迹交互组件、分页列表
-  core/ui/theme/        # 墨水屏主题与视觉 token
-  feature/auth/ui/      # 登录
-  feature/library/ui/   # 书库
-  feature/search/ui/    # 搜索
-  feature/books/ui/     # 书籍列表
-  feature/reader/       # 阅读器状态与阅读逻辑
-  feature/reader/ui/    # 阅读器 UI
-  feature/settings/ui/  # 设置
-```
-
-## 开发环境
-
-- Android Studio: 最新稳定版
-- JDK: 17
-- Android SDK: compileSdk 36
-- minSdk: 26
-
-## 构建与测试
+Basic commands:
 
 ```bash
 ./gradlew test
@@ -63,17 +43,75 @@ app/
 ./gradlew :app:assembleDebug
 ```
 
-## 发布前建议
+Build signed release APK (first time + later releases):
 
-- 使用 `release` 构建验证资源收缩与混淆
-- 在真机（墨水屏设备）上验证：
-  - 长时间阅读稳定性
-  - 横竖屏切换
-  - 大图章节缓存行为
-  - 局域网 HTTP/HTTPS 连接
+```bash
+# one-time setup: generate release keystore + signing.properties
+./scripts/init-release-signing.sh
 
-详细步骤见 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)。
+# build signed release APK
+./gradlew :app:assembleRelease
 
-## 许可证
+# optional: build, verify signature, and publish GitHub release
+./scripts/release-android.sh v0.0.2
+```
 
-本项目基于 [MIT License](LICENSE) 开源。
+---
+
+# BooxKomga（中文）
+
+BooxKomga 是一个为电子书阅读设备设计的 Komga Android 客户端。  
+应用强调黑白灰简洁视觉、无动画，以及低内存占用下的流畅阅读体验。
+
+## 功能
+
+- 连接 Komga 服务器（主/备地址）
+- 书库浏览：
+  - 继续阅读
+  - 全部系列
+  - 最近新增系列
+  - 最近新增书籍
+- 全局系列搜索
+- 阅读器能力：
+  - 左/中/右点击区域翻页与菜单
+  - 单页/双页布局
+  - 阅读方向切换（RTL/LTR）
+  - 缩放模式
+  - 横屏自动双页
+  - 长按旋转跨页
+  - 阅读进度同步
+
+## 截图
+
+![首页/书库](docs/screenshots/home.png)
+![阅读器](docs/screenshots/reader.png)
+![设置](docs/screenshots/settings.png)
+
+## 本地开发
+
+环境要求：
+
+- Android Studio（最新稳定版）
+- JDK 17
+- Android SDK（compileSdk 36）
+
+基础命令：
+
+```bash
+./gradlew test
+./gradlew :app:lintDebug
+./gradlew :app:assembleDebug
+```
+
+签名 Release APK（首次和后续版本）：
+
+```bash
+# 首次初始化：生成 release keystore + signing.properties
+./scripts/init-release-signing.sh
+
+# 构建已签名 release APK
+./gradlew :app:assembleRelease
+
+# 可选：构建 + 验签 + 发布 GitHub release
+./scripts/release-android.sh v0.0.2
+```
