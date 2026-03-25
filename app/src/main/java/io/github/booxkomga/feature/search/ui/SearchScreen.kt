@@ -6,18 +6,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.booxkomga.R
 import io.github.booxkomga.core.data.SeriesItem
 import io.github.booxkomga.core.ui.common.InkActionButton
-import io.github.booxkomga.core.ui.common.InkCardRow
+import io.github.booxkomga.core.ui.common.InkLinearListRow
 import io.github.booxkomga.core.ui.common.InkStatusText
 import io.github.booxkomga.core.ui.common.InkTextField
 import io.github.booxkomga.core.ui.common.InkTopBar
@@ -37,10 +38,6 @@ fun SearchScreen(
     onOpenSeries: (SeriesItem) -> Unit,
     onRefresh: () -> Unit
 ) {
-    val locales = LocalConfiguration.current.locales
-    val isChineseLocale = locales.size() > 0 && locales[0].language.startsWith("zh")
-    val pagedRowHeight = if (isChineseLocale) InkTokens.scaled(68.dp) else InkTokens.rowHeight
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -67,13 +64,16 @@ fun SearchScreen(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
+            horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             InkTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 placeholder = stringResource(R.string.search_hint),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .sizeIn(minHeight = InkTokens.minInteractiveSize)
             )
             InkActionButton(
                 text = if (isSearching) {
@@ -119,8 +119,8 @@ fun SearchScreen(
                     resetKey = buildSearchResetKey(query, results),
                     modifier = Modifier.weight(1f),
                     config = searchListConfig(
-                        rowHeightDp = pagedRowHeight,
-                        rowSpacingDp = InkTokens.rowSpacing,
+                        rowHeightDp = InkTokens.rowHeight,
+                        rowSpacingDp = 0.dp,
                         dragThresholdDp = InkTokens.dragThreshold
                     ),
                     testTag = "search_series_paged_list"
@@ -149,13 +149,14 @@ private fun SearchSeriesItemRow(
     item: SeriesItem,
     onClick: () -> Unit
 ) {
-    InkCardRow(
+    InkLinearListRow(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick
     ) {
         Text(
             text = item.title,
             style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

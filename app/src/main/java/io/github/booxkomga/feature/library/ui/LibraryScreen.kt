@@ -30,7 +30,6 @@ import io.github.booxkomga.core.data.SeriesItem
 import io.github.booxkomga.core.ui.common.InkActionButton
 import io.github.booxkomga.core.ui.common.InkLinearListRow
 import io.github.booxkomga.core.ui.common.InkStatusText
-import io.github.booxkomga.core.ui.common.InkTopBar
 import io.github.booxkomga.core.ui.common.PagedVerticalList
 import io.github.booxkomga.core.ui.common.inklessClickable
 import io.github.booxkomga.core.ui.common.rowsPerPageListConfig
@@ -63,19 +62,13 @@ fun LibraryScreen(
             ),
         verticalArrangement = Arrangement.spacedBy(InkTokens.sectionSpacing)
     ) {
-        InkTopBar(
-            title = stringResource(R.string.library_title),
-            actions = {
-                InkActionButton(
-                    text = stringResource(R.string.action_refresh),
-                    onClick = onRefresh
-                )
-                InkActionButton(
-                    text = stringResource(R.string.action_logout),
-                    onClick = onLogout,
-                    selected = true
-                )
-            }
+        LibraryHeaderRow(
+            libraries = libraries,
+            selectedLibraryId = selectedLibraryId,
+            isLoadingLibraries = isLoadingLibraries,
+            onSelectLibrary = onSelectLibrary,
+            onRefresh = onRefresh,
+            onLogout = onLogout
         )
 
         if (error != null) {
@@ -83,24 +76,6 @@ fun LibraryScreen(
                 text = error,
                 modifier = Modifier.fillMaxWidth()
             )
-        }
-
-        when {
-            isLoadingLibraries -> {
-                InkStatusText(text = stringResource(R.string.library_loading))
-            }
-
-            libraries.isEmpty() -> {
-                InkStatusText(text = stringResource(R.string.library_empty))
-            }
-
-            else -> {
-                LibrarySelectionRow(
-                    libraries = libraries,
-                    selectedLibraryId = selectedLibraryId,
-                    onSelectLibrary = onSelectLibrary
-                )
-            }
         }
 
         LibraryContentModeRow(
@@ -213,36 +188,61 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun LibrarySelectionRow(
+private fun LibraryHeaderRow(
     libraries: List<LibraryItem>,
     selectedLibraryId: String?,
-    onSelectLibrary: (String) -> Unit
+    isLoadingLibraries: Boolean,
+    onSelectLibrary: (String) -> Unit,
+    onRefresh: () -> Unit,
+    onLogout: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(6.dp))
+        horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
     ) {
-        Text(
-            text = stringResource(R.string.library_list_title),
-            style = MaterialTheme.typography.titleMedium
-        )
-        LazyRow(
+        Row(
             modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(6.dp))
         ) {
-            items(
-                items = libraries,
-                key = { it.id }
-            ) { library ->
-                val isSelected = library.id == selectedLibraryId
-                InkActionButton(
-                    text = library.name,
-                    selected = isSelected,
-                    onClick = { onSelectLibrary(library.id) }
+            Box(
+                modifier = Modifier.sizeIn(minHeight = InkTokens.minInteractiveSize),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text = stringResource(R.string.library_title),
+                    style = MaterialTheme.typography.headlineSmall
                 )
             }
+            if (!isLoadingLibraries && libraries.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(InkTokens.scaled(6.dp))
+                ) {
+                    items(
+                        items = libraries,
+                        key = { it.id }
+                    ) { library ->
+                        val isSelected = library.id == selectedLibraryId
+                        InkActionButton(
+                            text = library.name,
+                            selected = isSelected,
+                            onClick = { onSelectLibrary(library.id) }
+                        )
+                    }
+                }
+            }
         }
+        InkActionButton(
+            text = stringResource(R.string.action_refresh),
+            onClick = onRefresh
+        )
+        InkActionButton(
+            text = stringResource(R.string.action_logout),
+            onClick = onLogout,
+            selected = true
+        )
     }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,9 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import io.github.booxkomga.R
 import io.github.booxkomga.core.data.AppLanguage
 import io.github.booxkomga.core.data.SessionStore
@@ -161,13 +164,29 @@ fun SettingsScreen(
             )
         }
 
-        Text(
-            text = stringResource(R.string.settings_series_rows_per_page_label),
-            style = MaterialTheme.typography.titleMedium
-        )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing)
+            horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.settings_series_rows_per_page_label),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = stringResource(
+                    R.string.settings_series_rows_per_page_range,
+                    SessionStore.MIN_SERIES_ROWS_PER_PAGE,
+                    SessionStore.MAX_SERIES_ROWS_PER_PAGE
+                ),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(InkTokens.rowSpacing),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             InkActionButton(
                 text = "-",
@@ -194,7 +213,10 @@ fun SettingsScreen(
                         }
                     }
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .sizeIn(minHeight = InkTokens.minInteractiveSize),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
                 placeholder = stringResource(
                     R.string.settings_series_rows_per_page_placeholder,
                     SessionStore.MIN_SERIES_ROWS_PER_PAGE,
@@ -210,14 +232,6 @@ fun SettingsScreen(
                 enabled = seriesRowsPerPage < SessionStore.MAX_SERIES_ROWS_PER_PAGE
             )
         }
-        InkStatusText(
-            text = stringResource(
-                R.string.settings_series_rows_per_page_range,
-                SessionStore.MIN_SERIES_ROWS_PER_PAGE,
-                SessionStore.MAX_SERIES_ROWS_PER_PAGE
-            )
-        )
-
         if (error != null) {
             InkStatusText(text = error)
         }
