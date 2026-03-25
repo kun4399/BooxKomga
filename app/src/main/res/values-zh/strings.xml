@@ -24,6 +24,16 @@
     <string name="library_list_title">书库列表</string>
     <string name="library_loading">正在加载书库...</string>
     <string name="library_empty">未找到书库。</string>
+    <string name="library_content_loading">正在加载内容...</string>
+    <string name="library_mode_all_series">全部系列</string>
+    <string name="library_mode_keep_reading">继续阅读</string>
+    <string name="library_mode_recently_added_series">最近新增系列</string>
+    <string name="library_mode_recently_added_books">最近新增书籍</string>
+    <string name="keep_reading_empty">没有继续阅读的书籍。</string>
+    <string name="recently_added_series_empty">暂无最近新增系列。</string>
+    <string name="recently_added_books_empty">暂无最近新增书籍。</string>
+    <string name="library_keep_reading_progress">%1$d/%2$d %3$d%%</string>
+    <string name="library_keep_reading_progress_percent_only">%1$d%%</string>
 
     <string name="series_title">系列</string>
     <string name="series_hint_open_books">点击系列可查看书籍。</string>
@@ -37,6 +47,9 @@
     <string name="books_no_series_selected">未选择系列。</string>
     <string name="books_empty_in_series">该系列下没有书籍。</string>
     <string name="books_number_label">卷号：%1$s</string>
+    <string name="books_status_read">已读</string>
+    <string name="books_status_unread">未读</string>
+    <string name="books_status_progress_percent">%1$d%%</string>
     <string name="page_indicator">%1$d / %2$d</string>
     <string name="page_turn_hint_vertical">上滑或下滑翻页。</string>
 

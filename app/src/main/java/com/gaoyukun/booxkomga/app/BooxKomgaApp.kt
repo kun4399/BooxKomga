@@ -80,13 +80,17 @@ fun BooxKomgaApp() {
                                     AppScreen.LIBRARIES -> LibraryScreen(
                                         libraries = state.libraries,
                                         selectedLibraryId = state.selectedLibraryId,
-                                        series = state.series,
+                                        contentMode = state.libraryContentMode,
+                                        series = state.librarySeries,
+                                        books = state.libraryBooks,
                                         seriesRowsPerPage = state.seriesRowsPerPage,
                                         isLoadingLibraries = state.isLoadingLibraries,
-                                        isLoadingSeries = state.isLoadingSeries,
+                                        isLoadingContent = state.isLoadingLibraryContent,
                                         error = state.dataError,
                                         onSelectLibrary = viewModel::selectLibrary,
+                                        onSelectMode = viewModel::selectLibraryContentMode,
                                         onOpenSeries = viewModel::openSeriesFromLibraries,
+                                        onOpenBook = viewModel::openBookFromLibraries,
                                         onRefresh = viewModel::refresh,
                                         onLogout = viewModel::logout
                                     )

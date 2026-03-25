@@ -24,6 +24,16 @@
     <string name="library_list_title">Library list</string>
     <string name="library_loading">Loading libraries...</string>
     <string name="library_empty">No libraries found.</string>
+    <string name="library_content_loading">Loading content...</string>
+    <string name="library_mode_all_series">all series</string>
+    <string name="library_mode_keep_reading">keep reading</string>
+    <string name="library_mode_recently_added_series">recently added series</string>
+    <string name="library_mode_recently_added_books">recently added books</string>
+    <string name="keep_reading_empty">No books in progress.</string>
+    <string name="recently_added_series_empty">No recently added series.</string>
+    <string name="recently_added_books_empty">No recently added books.</string>
+    <string name="library_keep_reading_progress">%1$d/%2$d %3$d%%</string>
+    <string name="library_keep_reading_progress_percent_only">%1$d%%</string>
 
     <string name="series_title">Series</string>
     <string name="series_hint_open_books">Tap a series to open books.</string>
@@ -37,6 +47,9 @@
     <string name="books_no_series_selected">No series selected.</string>
     <string name="books_empty_in_series">No books found in this series.</string>
     <string name="books_number_label">Number: %1$s</string>
+    <string name="books_status_read">Read</string>
+    <string name="books_status_unread">Unread</string>
+    <string name="books_status_progress_percent">%1$d%%</string>
     <string name="page_indicator">%1$d / %2$d</string>
     <string name="page_turn_hint_vertical">Swipe up or down to turn page.</string>
 

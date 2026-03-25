@@ -5,8 +5,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -17,6 +20,7 @@ import java.io.IOException
 class KomgaRepository {
     private val json = Json {
         ignoreUnknownKeys = true
+        explicitNulls = false
     }
 
     fun buildSession(
@@ -72,7 +76,60 @@ class KomgaRepository {
         libraryId: String
     ): Result<List<SeriesItem>> = runCatching {
         withFailover(session) { service ->
-            service.getSeries(libraryId = libraryId).content.map(::mapSeriesDto)
+            fetchAllSeriesFromService(
+                service = service,
+                libraryId = libraryId
+            ).map(::mapSeriesDto)
+        }
+    }.mapError()
+
+    suspend fun fetchAllSeries(
+        session: KomgaSession,
+        libraryId: String
+    ): Result<List<SeriesItem>> = runCatching {
+        withFailover(session) { service ->
+            fetchAllSeriesFromService(
+                service = service,
+                libraryId = libraryId
+            ).map(::mapSeriesDto)
+        }
+    }.mapError()
+
+    suspend fun fetchRecentlyAddedSeries(
+        session: KomgaSession,
+        libraryId: String
+    ): Result<List<SeriesItem>> = runCatching {
+        withFailover(session) { service ->
+            fetchRecentlyAddedSeriesFromService(
+                service = service,
+                libraryId = libraryId
+            ).map(::mapSeriesDto)
+        }
+    }.mapError()
+
+    suspend fun fetchKeepReadingBooks(
+        session: KomgaSession,
+        libraryId: String
+    ): Result<List<LibraryBookItem>> = runCatching {
+        withFailover(session) { service ->
+            fetchBooksBySearchFromService(
+                service = service,
+                request = buildKeepReadingBooksSearchRequest(libraryId),
+                sort = listOf("readProgress.readDate,desc")
+            ).map(::mapLibraryBookDto)
+        }
+    }.mapError()
+
+    suspend fun fetchRecentlyAddedBooks(
+        session: KomgaSession,
+        libraryId: String
+    ): Result<List<LibraryBookItem>> = runCatching {
+        withFailover(session) { service ->
+            fetchBooksBySearchFromService(
+                service = service,
+                request = buildRecentlyAddedBooksSearchRequest(libraryId),
+                sort = listOf("createdDate,desc")
+            ).map(::mapLibraryBookDto)
         }
     }.mapError()
 
@@ -155,6 +212,100 @@ class KomgaRepository {
         }
 
         return content.map(::mapSeriesDto)
+    }
+
+    private suspend fun fetchAllSeriesFromService(
+        service: KomgaService,
+        libraryId: String
+    ): List<KomgaSeriesDto> {
+        return fetchSeriesBySearchFromService(
+            service = service,
+            request = buildAllSeriesSearchRequest(libraryId),
+            sort = listOf("metadata.titleSort,asc")
+        )
+    }
+
+    private suspend fun fetchRecentlyAddedSeriesFromService(
+        service: KomgaService,
+        libraryId: String
+    ): List<KomgaSeriesDto> {
+        val series = mutableListOf<KomgaSeriesDto>()
+        var page = 0
+
+        while (true) {
+            val response = service.getSeriesNew(
+                libraryId = libraryId,
+                deleted = false,
+                page = page,
+                size = 200
+            )
+            if (response.content.isEmpty()) break
+            series += response.content
+
+            val isLast = response.last ?: response.totalPages?.let { page >= it - 1 } ?: true
+            if (isLast) break
+
+            page += 1
+            if (page > 500) break
+        }
+
+        return series
+    }
+
+    private suspend fun fetchSeriesBySearchFromService(
+        service: KomgaService,
+        request: KomgaSeriesSearchRequest,
+        sort: List<String>? = null
+    ): List<KomgaSeriesDto> {
+        val series = mutableListOf<KomgaSeriesDto>()
+        var page = 0
+
+        while (true) {
+            val response = service.getSeriesList(
+                request = request,
+                page = page,
+                size = 200,
+                sort = sort
+            )
+            if (response.content.isEmpty()) break
+            series += response.content
+
+            val isLast = response.last ?: response.totalPages?.let { page >= it - 1 } ?: true
+            if (isLast) break
+
+            page += 1
+            if (page > 500) break
+        }
+
+        return series
+    }
+
+    private suspend fun fetchBooksBySearchFromService(
+        service: KomgaService,
+        request: KomgaBookSearchRequest,
+        sort: List<String>? = null
+    ): List<KomgaBookDto> {
+        val books = mutableListOf<KomgaBookDto>()
+        var page = 0
+
+        while (true) {
+            val response = service.getBooksList(
+                request = request,
+                page = page,
+                size = 200,
+                sort = sort
+            )
+            if (response.content.isEmpty()) break
+            books += response.content
+
+            val isLast = response.last ?: response.totalPages?.let { page >= it - 1 } ?: true
+            if (isLast) break
+
+            page += 1
+            if (page > 500) break
+        }
+
+        return books
     }
 
     private suspend fun fetchSeriesBooksFromSeriesEndpoint(
@@ -243,10 +394,49 @@ class KomgaRepository {
     }
 
     private fun mapBookDto(dto: KomgaBookDto): BookItem {
+        val pagesCount = dto.media?.pagesCount
+        val progressPage = dto.readProgress?.page
+        val hasReadProgress = dto.readProgress != null
+        val isRead = dto.readProgress?.completed == true
+        val progressPercent = when {
+            isRead -> 100
+            progressPage != null && pagesCount != null && pagesCount > 0 ->
+                ((progressPage.toFloat() / pagesCount.toFloat()) * 100f).toInt().coerceIn(0, 100)
+
+            hasReadProgress -> 0
+            else -> null
+        }
+
         return BookItem(
             id = dto.id,
             title = dto.metadata?.title.orEmpty().ifBlank { dto.name.orEmpty().ifBlank { "Untitled" } },
-            number = dto.metadata?.number?.trim()?.ifBlank { null }
+            number = dto.metadata?.number?.trim()?.ifBlank { null },
+            isRead = isRead,
+            hasReadProgress = hasReadProgress,
+            readProgressPercent = progressPercent
+        )
+    }
+
+    private fun mapLibraryBookDto(dto: KomgaBookDto): LibraryBookItem {
+        val pagesCount = dto.media?.pagesCount
+        val progressPage = dto.readProgress?.page
+        val progressPercent = when {
+            dto.readProgress?.completed == true -> 100
+            progressPage != null && pagesCount != null && pagesCount > 0 ->
+                ((progressPage.toFloat() / pagesCount.toFloat()) * 100f).toInt().coerceIn(0, 100)
+
+            else -> null
+        }
+
+        return LibraryBookItem(
+            id = dto.id,
+            title = dto.metadata?.title.orEmpty().ifBlank { dto.name.orEmpty().ifBlank { "Untitled" } },
+            number = dto.metadata?.number?.trim()?.ifBlank { null },
+            seriesId = dto.seriesId.orEmpty(),
+            seriesTitle = dto.seriesTitle.orEmpty().ifBlank { "Untitled" },
+            progressPage = progressPage,
+            progressPagesCount = pagesCount,
+            progressPercent = progressPercent
         )
     }
 
@@ -301,5 +491,62 @@ class KomgaRepository {
                 Result.failure(mapped)
             }
         )
+    }
+}
+
+internal fun buildAllSeriesSearchRequest(libraryId: String): KomgaSeriesSearchRequest {
+    return KomgaSeriesSearchRequest(
+        condition = KomgaSearchCondition(
+            allOf = listOf(
+                buildConditionClause("libraryId", buildOperator("is", libraryId)),
+                buildConditionClause("deleted", buildOperator("isFalse"))
+            )
+        )
+    )
+}
+
+internal fun buildKeepReadingBooksSearchRequest(libraryId: String): KomgaBookSearchRequest {
+    return KomgaBookSearchRequest(
+        condition = KomgaSearchCondition(
+            allOf = listOf(
+                buildConditionClause("libraryId", buildOperator("is", libraryId)),
+                buildConditionClause("readStatus", buildOperator("is", "IN_PROGRESS")),
+                buildConditionClause("mediaStatus", buildOperator("is", "READY")),
+                buildConditionClause("deleted", buildOperator("isFalse"))
+            )
+        )
+    )
+}
+
+internal fun buildRecentlyAddedBooksSearchRequest(libraryId: String): KomgaBookSearchRequest {
+    return KomgaBookSearchRequest(
+        condition = KomgaSearchCondition(
+            allOf = listOf(
+                buildConditionClause("libraryId", buildOperator("is", libraryId)),
+                buildConditionClause("mediaStatus", buildOperator("is", "READY")),
+                buildConditionClause("deleted", buildOperator("isFalse"))
+            )
+        )
+    )
+}
+
+internal fun buildConditionClause(
+    field: String,
+    operator: JsonObject
+): JsonObject {
+    return buildJsonObject {
+        put(field, operator)
+    }
+}
+
+internal fun buildOperator(
+    operator: String,
+    value: String? = null
+): JsonObject {
+    return buildJsonObject {
+        put("operator", JsonPrimitive(operator))
+        if (value != null) {
+            put("value", JsonPrimitive(value))
+        }
     }
 }

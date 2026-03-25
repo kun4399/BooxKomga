@@ -1,10 +1,13 @@
 package com.gaoyukun.booxkomga.app
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.gaoyukun.booxkomga.data.KomgaRepository
 import com.gaoyukun.booxkomga.data.SessionStore
+import com.gaoyukun.booxkomga.data.AppLanguage
+import java.util.Locale
 
 class AppViewModelFactory(context: Context) : ViewModelProvider.Factory {
     private val appContext = context.applicationContext
@@ -14,9 +17,26 @@ class AppViewModelFactory(context: Context) : ViewModelProvider.Factory {
         val sessionStore = SessionStore(appContext)
         val repository = KomgaRepository()
         return AppViewModel(
-            context = appContext,
             sessionStore = sessionStore,
-            repository = repository
+            repository = repository,
+            localizedStringProvider = { resId, language ->
+                localizedString(
+                    context = appContext,
+                    resId = resId,
+                    language = language
+                )
+            }
         ) as T
+    }
+
+    private fun localizedString(
+        context: Context,
+        resId: Int,
+        language: AppLanguage
+    ): String {
+        val locale = Locale.forLanguageTag(language.tag)
+        val configuration = Configuration(context.resources.configuration)
+        configuration.setLocale(locale)
+        return context.createConfigurationContext(configuration).resources.getString(resId)
     }
 }

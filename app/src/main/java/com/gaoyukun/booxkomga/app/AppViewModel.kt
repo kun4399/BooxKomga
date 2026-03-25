@@ -1,15 +1,15 @@
 package com.gaoyukun.booxkomga.app
 
-import android.content.Context
-import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gaoyukun.booxkomga.R
+import com.gaoyukun.booxkomga.data.AppConfigStore
 import com.gaoyukun.booxkomga.data.AppLanguage
 import com.gaoyukun.booxkomga.data.BookItem
 import com.gaoyukun.booxkomga.data.KomgaRepository
 import com.gaoyukun.booxkomga.data.KomgaSession
+import com.gaoyukun.booxkomga.data.LibraryBookItem
 import com.gaoyukun.booxkomga.data.LibraryItem
 import com.gaoyukun.booxkomga.data.SeriesItem
 import com.gaoyukun.booxkomga.data.SessionStore
@@ -26,6 +26,13 @@ enum class AppScreen {
     SETTINGS,
     BOOKS,
     READER
+}
+
+enum class LibraryContentMode {
+    ALL_SERIES,
+    KEEP_READING,
+    RECENTLY_ADDED_SERIES,
+    RECENTLY_ADDED_BOOKS
 }
 
 data class AppUiState(
@@ -47,8 +54,10 @@ data class AppUiState(
     val libraries: List<LibraryItem> = emptyList(),
     val selectedLibraryId: String? = null,
     val isLoadingLibraries: Boolean = false,
-    val isLoadingSeries: Boolean = false,
-    val series: List<SeriesItem> = emptyList(),
+    val libraryContentMode: LibraryContentMode = LibraryContentMode.KEEP_READING,
+    val isLoadingLibraryContent: Boolean = false,
+    val librarySeries: List<SeriesItem> = emptyList(),
+    val libraryBooks: List<LibraryBookItem> = emptyList(),
     val searchQuery: String = "",
     val isSearchingSeries: Boolean = false,
     val hasSearchedSeries: Boolean = false,
@@ -58,13 +67,14 @@ data class AppUiState(
     val isLoadingBooks: Boolean = false,
     val books: List<BookItem> = emptyList(),
     val selectedBook: BookItem? = null,
+    val readerParentScreen: AppScreen = AppScreen.BOOKS,
     val dataError: String? = null
 )
 
 class AppViewModel(
-    private val context: Context,
-    private val sessionStore: SessionStore,
-    private val repository: KomgaRepository
+    private val sessionStore: AppConfigStore,
+    private val repository: KomgaRepository,
+    private val localizedStringProvider: (Int, AppLanguage) -> String
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AppUiState())
     val uiState = _uiState.asStateFlow()
@@ -91,15 +101,18 @@ class AppViewModel(
                             settingsSuccess = null,
                             language = config.language,
                             seriesRowsPerPage = config.seriesRowsPerPage,
+                            libraryContentMode = LibraryContentMode.KEEP_READING,
                             libraries = emptyList(),
                             selectedLibraryId = null,
                             isLoadingLibraries = false,
-                            isLoadingSeries = false,
-                            series = emptyList(),
+                            isLoadingLibraryContent = false,
+                            librarySeries = emptyList(),
+                            libraryBooks = emptyList(),
                             selectedSeries = null,
                             isLoadingBooks = false,
                             books = emptyList(),
                             selectedBook = null,
+                            readerParentScreen = AppScreen.BOOKS,
                             hasSearchedSeries = false,
                             isSearchingSeries = false,
                             searchedSeries = emptyList(),
@@ -128,6 +141,11 @@ class AppViewModel(
                         isInitializing = false,
                         session = session,
                         currentScreen = rootScreen,
+                        libraryContentMode = if (rootScreen == AppScreen.LIBRARIES) {
+                            LibraryContentMode.KEEP_READING
+                        } else {
+                            it.libraryContentMode
+                        },
                         baseUrlInput = session.primaryBaseUrl,
                         backupBaseUrlInput = session.backupBaseUrl.orEmpty(),
                         usernameInput = session.username,
@@ -160,11 +178,33 @@ class AppViewModel(
 
     fun selectRootScreen(screen: AppScreen) {
         if (!isRootScreen(screen)) return
+        val state = _uiState.value
+        val session = state.session
+        val targetMode = if (screen == AppScreen.LIBRARIES) {
+            LibraryContentMode.KEEP_READING
+        } else {
+            state.libraryContentMode
+        }
         _uiState.update {
             it.copy(
                 currentScreen = screen,
+                libraryContentMode = targetMode,
+                selectedSeries = null,
+                selectedBook = null,
+                isLoadingBooks = false,
+                books = emptyList(),
                 dataError = null
             )
+        }
+        if (screen == AppScreen.LIBRARIES && session != null) {
+            viewModelScope.launch {
+                val selectedLibraryId = _uiState.value.selectedLibraryId
+                if (selectedLibraryId == null) {
+                    loadLibraries(session)
+                } else {
+                    loadLibraryContent(session, selectedLibraryId, targetMode)
+                }
+            }
         }
     }
 
@@ -389,12 +429,15 @@ class AppViewModel(
     }
 
     fun selectLibrary(libraryId: String) {
-        val session = _uiState.value.session ?: return
-        if (_uiState.value.selectedLibraryId == libraryId) return
+        val state = _uiState.value
+        val session = state.session ?: return
+        if (state.selectedLibraryId == libraryId) return
         _uiState.update {
             it.copy(
                 selectedLibraryId = libraryId,
                 currentScreen = AppScreen.LIBRARIES,
+                librarySeries = emptyList(),
+                libraryBooks = emptyList(),
                 selectedSeries = null,
                 selectedBook = null,
                 books = emptyList(),
@@ -402,7 +445,30 @@ class AppViewModel(
             )
         }
         viewModelScope.launch {
-            loadSeries(session, libraryId)
+            loadLibraryContent(session, libraryId, state.libraryContentMode)
+        }
+    }
+
+    fun selectLibraryContentMode(mode: LibraryContentMode) {
+        val state = _uiState.value
+        if (state.libraryContentMode == mode) return
+
+        _uiState.update {
+            it.copy(
+                libraryContentMode = mode,
+                librarySeries = emptyList(),
+                libraryBooks = emptyList(),
+                selectedSeries = null,
+                selectedBook = null,
+                books = emptyList(),
+                dataError = null
+            )
+        }
+
+        val session = state.session ?: return
+        val libraryId = state.selectedLibraryId ?: return
+        viewModelScope.launch {
+            loadLibraryContent(session, libraryId, mode)
         }
     }
 
@@ -418,22 +484,53 @@ class AppViewModel(
         _uiState.update {
             it.copy(
                 currentScreen = AppScreen.READER,
-                selectedBook = bookItem
+                selectedBook = bookItem,
+                readerParentScreen = AppScreen.BOOKS
+            )
+        }
+    }
+
+    fun openBookFromLibraries(bookItem: LibraryBookItem) {
+        _uiState.update {
+            it.copy(
+                currentScreen = AppScreen.READER,
+                selectedSeries = if (bookItem.seriesId.isBlank()) {
+                    null
+                } else {
+                    SeriesItem(
+                        id = bookItem.seriesId,
+                        title = bookItem.seriesTitle,
+                        booksCount = 0
+                    )
+                },
+                selectedBook = BookItem(
+                    id = bookItem.id,
+                    title = bookItem.title,
+                    number = bookItem.number
+                ),
+                readerParentScreen = AppScreen.LIBRARIES
             )
         }
     }
 
     fun navigateBack() {
         val state = _uiState.value
+        val session = state.session
         when (state.currentScreen) {
             AppScreen.LIBRARIES,
             AppScreen.SEARCH,
             AppScreen.SETTINGS -> Unit
 
             AppScreen.BOOKS -> {
+                val targetScreen = state.booksParentScreen
                 _uiState.update {
                     it.copy(
-                        currentScreen = it.booksParentScreen,
+                        currentScreen = targetScreen,
+                        libraryContentMode = if (targetScreen == AppScreen.LIBRARIES) {
+                            LibraryContentMode.KEEP_READING
+                        } else {
+                            it.libraryContentMode
+                        },
                         selectedSeries = null,
                         isLoadingBooks = false,
                         books = emptyList(),
@@ -441,14 +538,50 @@ class AppViewModel(
                         dataError = null
                     )
                 }
+                if (targetScreen == AppScreen.LIBRARIES && session != null) {
+                    val selectedLibraryId = state.selectedLibraryId
+                    if (selectedLibraryId != null) {
+                        viewModelScope.launch {
+                            loadLibraryContent(
+                                session = session,
+                                libraryId = selectedLibraryId,
+                                mode = LibraryContentMode.KEEP_READING
+                            )
+                        }
+                    }
+                }
             }
 
             AppScreen.READER -> {
+                val targetScreen = state.readerParentScreen
                 _uiState.update {
-                    it.copy(
-                        currentScreen = AppScreen.BOOKS,
-                        selectedBook = null
-                    )
+                    if (targetScreen == AppScreen.BOOKS) {
+                        it.copy(
+                            currentScreen = AppScreen.BOOKS,
+                            selectedBook = null
+                        )
+                    } else {
+                        it.copy(
+                            currentScreen = AppScreen.LIBRARIES,
+                            libraryContentMode = LibraryContentMode.KEEP_READING,
+                            selectedSeries = null,
+                            selectedBook = null,
+                            isLoadingBooks = false,
+                            books = emptyList()
+                        )
+                    }
+                }
+                if (targetScreen == AppScreen.LIBRARIES && session != null) {
+                    val selectedLibraryId = state.selectedLibraryId
+                    if (selectedLibraryId != null) {
+                        viewModelScope.launch {
+                            loadLibraryContent(
+                                session = session,
+                                libraryId = selectedLibraryId,
+                                mode = LibraryContentMode.KEEP_READING
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -467,6 +600,7 @@ class AppViewModel(
                 selectedSeries = seriesItem,
                 selectedBook = null,
                 books = emptyList(),
+                readerParentScreen = AppScreen.BOOKS,
                 dataError = null
             )
         }
@@ -506,13 +640,16 @@ class AppViewModel(
     }
 
     private suspend fun loadLibraries(session: KomgaSession) {
+        val previousSelectedLibraryId = _uiState.value.selectedLibraryId
+        val targetMode = _uiState.value.libraryContentMode
         _uiState.update {
             it.copy(
                 isLoadingLibraries = true,
-                isLoadingSeries = false,
+                isLoadingLibraryContent = false,
                 isLoadingBooks = false,
                 libraries = emptyList(),
-                series = emptyList(),
+                librarySeries = emptyList(),
+                libraryBooks = emptyList(),
                 books = emptyList(),
                 selectedLibraryId = null,
                 selectedSeries = null,
@@ -533,7 +670,10 @@ class AppViewModel(
         }
 
         val libraries = result.getOrDefault(emptyList())
-        val selectedLibraryId = libraries.firstOrNull()?.id
+        val selectedLibraryId = libraries
+            .firstOrNull { it.id == previousSelectedLibraryId }
+            ?.id
+            ?: libraries.firstOrNull()?.id
         _uiState.update {
             it.copy(
                 isLoadingLibraries = false,
@@ -543,24 +683,31 @@ class AppViewModel(
         }
 
         if (selectedLibraryId != null) {
-            loadSeries(session, selectedLibraryId)
+            loadLibraryContent(session, selectedLibraryId, targetMode)
         } else {
             _uiState.update {
                 it.copy(
-                    isLoadingSeries = false,
+                    isLoadingLibraryContent = false,
                     isLoadingBooks = false,
-                    series = emptyList(),
+                    librarySeries = emptyList(),
+                    libraryBooks = emptyList(),
                     books = emptyList()
                 )
             }
         }
     }
 
-    private suspend fun loadSeries(session: KomgaSession, libraryId: String) {
+    private suspend fun loadLibraryContent(
+        session: KomgaSession,
+        libraryId: String,
+        mode: LibraryContentMode
+    ) {
         _uiState.update {
             it.copy(
-                isLoadingSeries = true,
-                series = emptyList(),
+                libraryContentMode = mode,
+                isLoadingLibraryContent = true,
+                librarySeries = emptyList(),
+                libraryBooks = emptyList(),
                 selectedSeries = null,
                 isLoadingBooks = false,
                 books = emptyList(),
@@ -569,22 +716,82 @@ class AppViewModel(
             )
         }
 
-        val result = repository.fetchSeries(session, libraryId)
-        result.onFailure { error ->
-            _uiState.update {
-                it.copy(
-                    isLoadingSeries = false,
-                    dataError = error.toUiMessage()
-                )
+        when (mode) {
+            LibraryContentMode.ALL_SERIES -> {
+                val result = repository.fetchAllSeries(session, libraryId)
+                result.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoadingLibraryContent = false,
+                            dataError = error.toUiMessage()
+                        )
+                    }
+                    return
+                }
+                _uiState.update {
+                    it.copy(
+                        isLoadingLibraryContent = false,
+                        librarySeries = result.getOrDefault(emptyList())
+                    )
+                }
             }
-            return
-        }
 
-        _uiState.update {
-            it.copy(
-                isLoadingSeries = false,
-                series = result.getOrDefault(emptyList())
-            )
+            LibraryContentMode.RECENTLY_ADDED_SERIES -> {
+                val result = repository.fetchRecentlyAddedSeries(session, libraryId)
+                result.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoadingLibraryContent = false,
+                            dataError = error.toUiMessage()
+                        )
+                    }
+                    return
+                }
+                _uiState.update {
+                    it.copy(
+                        isLoadingLibraryContent = false,
+                        librarySeries = result.getOrDefault(emptyList())
+                    )
+                }
+            }
+
+            LibraryContentMode.KEEP_READING -> {
+                val result = repository.fetchKeepReadingBooks(session, libraryId)
+                result.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoadingLibraryContent = false,
+                            dataError = error.toUiMessage()
+                        )
+                    }
+                    return
+                }
+                _uiState.update {
+                    it.copy(
+                        isLoadingLibraryContent = false,
+                        libraryBooks = result.getOrDefault(emptyList())
+                    )
+                }
+            }
+
+            LibraryContentMode.RECENTLY_ADDED_BOOKS -> {
+                val result = repository.fetchRecentlyAddedBooks(session, libraryId)
+                result.onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoadingLibraryContent = false,
+                            dataError = error.toUiMessage()
+                        )
+                    }
+                    return
+                }
+                _uiState.update {
+                    it.copy(
+                        isLoadingLibraryContent = false,
+                        libraryBooks = result.getOrDefault(emptyList())
+                    )
+                }
+            }
         }
     }
 
@@ -643,9 +850,6 @@ class AppViewModel(
         @StringRes resId: Int,
         language: AppLanguage = _uiState.value.language
     ): String {
-        val locale = Locale.forLanguageTag(language.tag)
-        val configuration = Configuration(context.resources.configuration)
-        configuration.setLocale(locale)
-        return context.createConfigurationContext(configuration).resources.getString(resId)
+        return localizedStringProvider(resId, language)
     }
 }

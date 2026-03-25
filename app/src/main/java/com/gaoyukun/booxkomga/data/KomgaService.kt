@@ -12,16 +12,20 @@ interface KomgaService {
     @GET("api/v1/libraries")
     suspend fun getLibraries(): List<KomgaLibraryDto>
 
-    @GET("api/v1/series")
-    suspend fun getSeries(
-        @Query("library_id") libraryId: String,
-        @Query("size") size: Int = 300
-    ): KomgaPageResponse<KomgaSeriesDto>
-
     @POST("api/v1/series/list")
     suspend fun getSeriesList(
         @Body request: KomgaSeriesSearchRequest,
-        @Query("size") size: Int = 300
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 200,
+        @Query("sort") sort: List<String>? = null
+    ): KomgaPageResponse<KomgaSeriesDto>
+
+    @GET("api/v1/series/new")
+    suspend fun getSeriesNew(
+        @Query("library_id") libraryId: String,
+        @Query("deleted") deleted: Boolean = false,
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 200
     ): KomgaPageResponse<KomgaSeriesDto>
 
     @GET("api/v1/series")
@@ -29,6 +33,14 @@ interface KomgaService {
         @Query("search") search: String,
         @Query("size") size: Int = 300
     ): KomgaPageResponse<KomgaSeriesDto>
+
+    @POST("api/v1/books/list")
+    suspend fun getBooksList(
+        @Body request: KomgaBookSearchRequest,
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 200,
+        @Query("sort") sort: List<String>? = null
+    ): KomgaPageResponse<KomgaBookDto>
 
     @GET("api/v1/books")
     suspend fun getBooks(

@@ -21,8 +21,8 @@ data class StoredAppConfig(
     val seriesRowsPerPage: Int
 )
 
-class SessionStore(private val context: Context) {
-    val appConfigFlow: Flow<StoredAppConfig> = context.dataStore.data
+class SessionStore(private val context: Context) : AppConfigStore {
+    override val appConfigFlow: Flow<StoredAppConfig> = context.dataStore.data
         .catch {
             if (it is IOException) {
                 emit(emptyPreferences())
@@ -66,7 +66,7 @@ class SessionStore(private val context: Context) {
         .map { it.language }
         .distinctUntilChanged()
 
-    suspend fun saveSession(session: KomgaSession) {
+    override suspend fun saveSession(session: KomgaSession) {
         context.dataStore.edit { prefs ->
             prefs[KEY_PRIMARY_BASE_URL] = session.primaryBaseUrl
             prefs[KEY_BASE_URL_LEGACY] = session.primaryBaseUrl
@@ -81,19 +81,19 @@ class SessionStore(private val context: Context) {
         }
     }
 
-    suspend fun saveLanguage(language: AppLanguage) {
+    override suspend fun saveLanguage(language: AppLanguage) {
         context.dataStore.edit { prefs ->
             prefs[KEY_LANGUAGE] = language.tag
         }
     }
 
-    suspend fun saveSeriesRowsPerPage(rowsPerPage: Int) {
+    override suspend fun saveSeriesRowsPerPage(rowsPerPage: Int) {
         context.dataStore.edit { prefs ->
             prefs[KEY_SERIES_ROWS_PER_PAGE] = clampSeriesRowsPerPage(rowsPerPage)
         }
     }
 
-    suspend fun clearSession() {
+    override suspend fun clearSession() {
         context.dataStore.edit { prefs ->
             prefs.remove(KEY_PRIMARY_BASE_URL)
             prefs.remove(KEY_BASE_URL_LEGACY)

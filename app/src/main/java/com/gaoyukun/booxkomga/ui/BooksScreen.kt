@@ -144,9 +144,34 @@ private fun BookRow(
         )
         if (!item.number.isNullOrBlank()) {
             Text(
-                text = stringResource(R.string.books_number_label, item.number.orEmpty()),
+                text = buildBookMetaLabel(item),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } else {
+            Text(
+                text = buildBookReadStatusLabel(item),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
+    }
+}
+
+@Composable
+private fun buildBookMetaLabel(item: BookItem): String {
+    val numberText = stringResource(R.string.books_number_label, item.number.orEmpty())
+    val statusText = buildBookReadStatusLabel(item)
+    return "$numberText | $statusText"
+}
+
+@Composable
+private fun buildBookReadStatusLabel(item: BookItem): String {
+    return when {
+        item.isRead -> stringResource(R.string.books_status_read)
+        item.hasReadProgress -> stringResource(
+            R.string.books_status_progress_percent,
+            item.readProgressPercent ?: 0
+        )
+
+        else -> stringResource(R.string.books_status_unread)
     }
 }
