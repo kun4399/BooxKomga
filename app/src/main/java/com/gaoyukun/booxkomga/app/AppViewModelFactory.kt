@@ -14,9 +14,9 @@ class AppViewModelFactory(context: Context) : ViewModelProvider.Factory {
         val sessionStore = SessionStore(appContext)
         val repository = KomgaRepository()
         return AppViewModel(
+            context = appContext,
             sessionStore = sessionStore,
             repository = repository
         ) as T
     }
 }
-

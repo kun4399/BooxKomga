@@ -14,8 +14,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.gaoyukun.booxkomga.R
 
 @Composable
 fun LoginScreen(
@@ -37,11 +39,11 @@ fun LoginScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "BOOX Komga",
+            text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall
         )
         Text(
-            text = "Minimal grayscale client for e-ink devices.",
+            text = stringResource(R.string.login_subtitle),
             style = MaterialTheme.typography.bodyMedium
         )
 
@@ -52,8 +54,8 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .widthIn(max = 720.dp),
             singleLine = true,
-            label = { Text("Server URL") },
-            placeholder = { Text("http://192.168.1.8:25600/") }
+            label = { Text(stringResource(R.string.login_server_url_label)) },
+            placeholder = { Text(stringResource(R.string.login_server_url_placeholder)) }
         )
 
         OutlinedTextField(
@@ -63,7 +65,7 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .widthIn(max = 720.dp),
             singleLine = true,
-            label = { Text("Username") }
+            label = { Text(stringResource(R.string.login_username_label)) }
         )
 
         OutlinedTextField(
@@ -73,7 +75,7 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .widthIn(max = 720.dp),
             singleLine = true,
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.login_password_label)) },
             visualTransformation = PasswordVisualTransformation()
         )
 
@@ -90,8 +92,13 @@ fun LoginScreen(
             enabled = !isLoggingIn,
             modifier = Modifier.widthIn(min = 180.dp)
         ) {
-            Text(if (isLoggingIn) "Connecting..." else "Connect")
+            Text(
+                if (isLoggingIn) {
+                    stringResource(R.string.login_connecting)
+                } else {
+                    stringResource(R.string.login_connect)
+                }
+            )
         }
     }
 }
-

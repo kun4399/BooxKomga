@@ -1,7 +1,12 @@
 package com.gaoyukun.booxkomga.app
 
+import android.content.Context
+import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gaoyukun.booxkomga.R
+import com.gaoyukun.booxkomga.data.AppLanguage
 import com.gaoyukun.booxkomga.data.BookItem
 import com.gaoyukun.booxkomga.data.KomgaRepository
 import com.gaoyukun.booxkomga.data.KomgaSession
@@ -13,9 +18,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 enum class AppScreen {
     LIBRARIES,
+    SEARCH,
+    SETTINGS,
     BOOKS,
     READER
 }
@@ -24,16 +32,27 @@ data class AppUiState(
     val isInitializing: Boolean = true,
     val session: KomgaSession? = null,
     val currentScreen: AppScreen = AppScreen.LIBRARIES,
+    val booksParentScreen: AppScreen = AppScreen.LIBRARIES,
     val baseUrlInput: String = "",
+    val backupBaseUrlInput: String = "",
     val usernameInput: String = "",
     val passwordInput: String = "",
+    val language: AppLanguage = AppLanguage.defaultFromLocale(Locale.getDefault()),
     val isLoggingIn: Boolean = false,
     val loginError: String? = null,
+    val isSavingSettings: Boolean = false,
+    val settingsError: String? = null,
+    val settingsSuccess: String? = null,
     val libraries: List<LibraryItem> = emptyList(),
     val selectedLibraryId: String? = null,
     val isLoadingLibraries: Boolean = false,
     val isLoadingSeries: Boolean = false,
     val series: List<SeriesItem> = emptyList(),
+    val searchQuery: String = "",
+    val isSearchingSeries: Boolean = false,
+    val hasSearchedSeries: Boolean = false,
+    val searchedSeries: List<SeriesItem> = emptyList(),
+    val searchError: String? = null,
     val selectedSeries: SeriesItem? = null,
     val isLoadingBooks: Boolean = false,
     val books: List<BookItem> = emptyList(),
@@ -42,23 +61,34 @@ data class AppUiState(
 )
 
 class AppViewModel(
+    private val context: Context,
     private val sessionStore: SessionStore,
     private val repository: KomgaRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AppUiState())
     val uiState = _uiState.asStateFlow()
 
+    private var observedSessionKey: String? = null
+    private var showSettingsSavedBannerOnNextSession = false
+
     init {
         viewModelScope.launch {
-            sessionStore.sessionFlow.collectLatest { session ->
+            sessionStore.appConfigFlow.collectLatest { config ->
+                val session = config.session
                 if (session == null) {
+                    observedSessionKey = null
                     _uiState.update {
                         it.copy(
                             isInitializing = false,
                             session = null,
                             currentScreen = AppScreen.LIBRARIES,
+                            booksParentScreen = AppScreen.LIBRARIES,
                             isLoggingIn = false,
                             loginError = null,
+                            isSavingSettings = false,
+                            settingsError = null,
+                            settingsSuccess = null,
+                            language = config.language,
                             libraries = emptyList(),
                             selectedLibraryId = null,
                             isLoadingLibraries = false,
@@ -68,57 +98,168 @@ class AppViewModel(
                             isLoadingBooks = false,
                             books = emptyList(),
                             selectedBook = null,
+                            hasSearchedSeries = false,
+                            isSearchingSeries = false,
+                            searchedSeries = emptyList(),
+                            searchError = null,
                             dataError = null
                         )
                     }
                     return@collectLatest
                 }
 
+                val sessionKey = buildSessionKey(session)
+                if (sessionKey == observedSessionKey) {
+                    _uiState.update {
+                        it.copy(language = config.language)
+                    }
+                    return@collectLatest
+                }
+
+                observedSessionKey = sessionKey
+                val rootScreen = _uiState.value.currentScreen.takeIf(::isRootScreen) ?: AppScreen.LIBRARIES
                 _uiState.update {
                     it.copy(
                         isInitializing = false,
                         session = session,
-                        currentScreen = AppScreen.LIBRARIES,
-                        baseUrlInput = session.baseUrl,
+                        currentScreen = rootScreen,
+                        baseUrlInput = session.primaryBaseUrl,
+                        backupBaseUrlInput = session.backupBaseUrl.orEmpty(),
                         usernameInput = session.username,
                         passwordInput = session.password,
+                        language = config.language,
                         isLoggingIn = false,
                         loginError = null,
+                        isSavingSettings = false,
+                        settingsError = null,
+                        settingsSuccess = if (showSettingsSavedBannerOnNextSession) {
+                            localizedString(R.string.settings_saved_reconnected, config.language)
+                        } else {
+                            null
+                        },
                         dataError = null
                     )
                 }
+                showSettingsSavedBannerOnNextSession = false
                 loadLibraries(session)
+                if (rootScreen == AppScreen.SEARCH) {
+                    val query = _uiState.value.searchQuery.trim()
+                    if (query.isNotBlank()) {
+                        searchSeriesInternal(session, query)
+                    }
+                }
             }
         }
     }
 
+    fun selectRootScreen(screen: AppScreen) {
+        if (!isRootScreen(screen)) return
+        _uiState.update {
+            it.copy(
+                currentScreen = screen,
+                dataError = null
+            )
+        }
+    }
+
     fun updateBaseUrl(value: String) {
-        _uiState.update { it.copy(baseUrlInput = value, loginError = null) }
+        _uiState.update {
+            it.copy(
+                baseUrlInput = value,
+                loginError = null,
+                settingsError = null,
+                settingsSuccess = null
+            )
+        }
+    }
+
+    fun updateBackupBaseUrl(value: String) {
+        _uiState.update {
+            it.copy(
+                backupBaseUrlInput = value,
+                settingsError = null,
+                settingsSuccess = null
+            )
+        }
     }
 
     fun updateUsername(value: String) {
-        _uiState.update { it.copy(usernameInput = value, loginError = null) }
+        _uiState.update {
+            it.copy(
+                usernameInput = value,
+                loginError = null,
+                settingsError = null,
+                settingsSuccess = null
+            )
+        }
     }
 
     fun updatePassword(value: String) {
-        _uiState.update { it.copy(passwordInput = value, loginError = null) }
+        _uiState.update {
+            it.copy(
+                passwordInput = value,
+                loginError = null,
+                settingsError = null,
+                settingsSuccess = null
+            )
+        }
+    }
+
+    fun updateLanguage(language: AppLanguage) {
+        if (_uiState.value.language == language) return
+        _uiState.update { it.copy(language = language) }
+        viewModelScope.launch {
+            sessionStore.saveLanguage(language)
+        }
+    }
+
+    fun updateSearchQuery(value: String) {
+        _uiState.update {
+            it.copy(
+                searchQuery = value,
+                searchError = null
+            )
+        }
+    }
+
+    fun searchSeries() {
+        val state = _uiState.value
+        val session = state.session ?: return
+        val query = state.searchQuery.trim()
+        if (query.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    hasSearchedSeries = false,
+                    isSearchingSeries = false,
+                    searchedSeries = emptyList(),
+                    searchError = null
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            searchSeriesInternal(session, query)
+        }
     }
 
     fun login() {
         val state = _uiState.value
         if (state.isLoggingIn) return
 
-        val baseUrl = state.baseUrlInput.trim()
+        val primaryBaseUrl = state.baseUrlInput.trim()
+        val backupBaseUrl = state.backupBaseUrlInput.trim().ifBlank { null }
         val username = state.usernameInput.trim()
         val password = state.passwordInput
 
-        if (baseUrl.isBlank() || username.isBlank() || password.isBlank()) {
-            _uiState.update { it.copy(loginError = "Please fill server, username, and password.") }
+        if (primaryBaseUrl.isBlank() || username.isBlank() || password.isBlank()) {
+            _uiState.update { it.copy(loginError = localizedString(R.string.error_missing_login_fields)) }
             return
         }
 
         val session = repository.buildSession(
-            baseUrl = baseUrl,
+            primaryBaseUrl = primaryBaseUrl,
+            backupBaseUrl = backupBaseUrl,
             username = username,
             password = password
         )
@@ -140,6 +281,65 @@ class AppViewModel(
         }
     }
 
+    fun saveSettingsAndReconnect() {
+        val state = _uiState.value
+        val session = state.session ?: return
+        if (state.isSavingSettings) return
+
+        val primaryBaseUrl = state.baseUrlInput.trim()
+        val backupBaseUrl = state.backupBaseUrlInput.trim().ifBlank { null }
+        val username = state.usernameInput.trim()
+        val password = state.passwordInput
+
+        if (primaryBaseUrl.isBlank() || username.isBlank() || password.isBlank()) {
+            _uiState.update {
+                it.copy(settingsError = localizedString(R.string.error_missing_login_fields))
+            }
+            return
+        }
+
+        val newSession = repository.buildSession(
+            primaryBaseUrl = primaryBaseUrl,
+            backupBaseUrl = backupBaseUrl,
+            username = username,
+            password = password
+        )
+
+        if (buildSessionKey(newSession) == buildSessionKey(session)) {
+            _uiState.update {
+                it.copy(
+                    settingsError = null,
+                    settingsSuccess = localizedString(R.string.settings_already_up_to_date)
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isSavingSettings = true,
+                    settingsError = null,
+                    settingsSuccess = null
+                )
+            }
+            val result = repository.validateSession(newSession)
+            if (result.isSuccess) {
+                showSettingsSavedBannerOnNextSession = true
+                sessionStore.saveSession(newSession)
+                return@launch
+            }
+
+            _uiState.update {
+                it.copy(
+                    isSavingSettings = false,
+                    settingsError = result.exceptionOrNull().toUiMessage(),
+                    settingsSuccess = null
+                )
+            }
+        }
+    }
+
     fun logout() {
         viewModelScope.launch {
             sessionStore.clearSession()
@@ -152,6 +352,14 @@ class AppViewModel(
         viewModelScope.launch {
             when (state.currentScreen) {
                 AppScreen.LIBRARIES -> loadLibraries(session)
+                AppScreen.SEARCH -> {
+                    val query = state.searchQuery.trim()
+                    if (query.isNotBlank()) {
+                        searchSeriesInternal(session, query)
+                    }
+                }
+
+                AppScreen.SETTINGS -> Unit
                 AppScreen.BOOKS -> {
                     val series = state.selectedSeries ?: return@launch
                     loadBooks(session, series)
@@ -183,20 +391,12 @@ class AppViewModel(
         }
     }
 
-    fun openSeries(seriesItem: SeriesItem) {
-        val session = _uiState.value.session ?: return
-        _uiState.update {
-            it.copy(
-                currentScreen = AppScreen.BOOKS,
-                selectedSeries = seriesItem,
-                selectedBook = null,
-                books = emptyList(),
-                dataError = null
-            )
-        }
-        viewModelScope.launch {
-            loadBooks(session, seriesItem)
-        }
+    fun openSeriesFromLibraries(seriesItem: SeriesItem) {
+        openSeries(seriesItem, AppScreen.LIBRARIES)
+    }
+
+    fun openSeriesFromSearch(seriesItem: SeriesItem) {
+        openSeries(seriesItem, AppScreen.SEARCH)
     }
 
     fun openBook(bookItem: BookItem) {
@@ -211,11 +411,14 @@ class AppViewModel(
     fun navigateBack() {
         val state = _uiState.value
         when (state.currentScreen) {
-            AppScreen.LIBRARIES -> Unit
+            AppScreen.LIBRARIES,
+            AppScreen.SEARCH,
+            AppScreen.SETTINGS -> Unit
+
             AppScreen.BOOKS -> {
                 _uiState.update {
                     it.copy(
-                        currentScreen = AppScreen.LIBRARIES,
+                        currentScreen = it.booksParentScreen,
                         selectedSeries = null,
                         isLoadingBooks = false,
                         books = emptyList(),
@@ -236,10 +439,60 @@ class AppViewModel(
         }
     }
 
+    private fun openSeries(seriesItem: SeriesItem, parentScreen: AppScreen) {
+        val session = _uiState.value.session ?: return
+        _uiState.update {
+            it.copy(
+                currentScreen = AppScreen.BOOKS,
+                booksParentScreen = if (parentScreen == AppScreen.SEARCH) {
+                    AppScreen.SEARCH
+                } else {
+                    AppScreen.LIBRARIES
+                },
+                selectedSeries = seriesItem,
+                selectedBook = null,
+                books = emptyList(),
+                dataError = null
+            )
+        }
+        viewModelScope.launch {
+            loadBooks(session, seriesItem)
+        }
+    }
+
+    private suspend fun searchSeriesInternal(session: KomgaSession, query: String) {
+        _uiState.update {
+            it.copy(
+                isSearchingSeries = true,
+                hasSearchedSeries = true,
+                searchedSeries = emptyList(),
+                searchError = null
+            )
+        }
+
+        val result = repository.searchSeries(session, query)
+        result.onFailure { error ->
+            _uiState.update {
+                it.copy(
+                    isSearchingSeries = false,
+                    searchedSeries = emptyList(),
+                    searchError = error.toUiMessage()
+                )
+            }
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                isSearchingSeries = false,
+                searchedSeries = result.getOrDefault(emptyList())
+            )
+        }
+    }
+
     private suspend fun loadLibraries(session: KomgaSession) {
         _uiState.update {
             it.copy(
-                currentScreen = AppScreen.LIBRARIES,
                 isLoadingLibraries = true,
                 isLoadingSeries = false,
                 isLoadingBooks = false,
@@ -350,12 +603,34 @@ class AppViewModel(
         }
     }
 
+    private fun isRootScreen(screen: AppScreen): Boolean {
+        return screen == AppScreen.LIBRARIES || screen == AppScreen.SEARCH || screen == AppScreen.SETTINGS
+    }
+
+    private fun buildSessionKey(session: KomgaSession): String {
+        return listOf(
+            session.primaryBaseUrl,
+            session.backupBaseUrl.orEmpty(),
+            session.username,
+            session.password
+        ).joinToString("|")
+    }
+
     private fun Throwable?.toUiMessage(): String {
         val message = this?.message?.trim()
         if (message.isNullOrBlank()) {
-            return "Request failed. Check your server and network."
+            return localizedString(R.string.error_request_failed)
         }
         return message
     }
-}
 
+    private fun localizedString(
+        @StringRes resId: Int,
+        language: AppLanguage = _uiState.value.language
+    ): String {
+        val locale = Locale.forLanguageTag(language.tag)
+        val configuration = Configuration(context.resources.configuration)
+        configuration.setLocale(locale)
+        return context.createConfigurationContext(configuration).resources.getString(resId)
+    }
+}

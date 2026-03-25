@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
@@ -47,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.data.BookItem
 import com.gaoyukun.booxkomga.data.KomgaSession
 import com.gaoyukun.booxkomga.data.SeriesItem
@@ -78,7 +80,7 @@ fun ReaderScreen(
     }
 
     val viewModel: ReaderViewModel = viewModel(
-        key = "reader-${session.baseUrl}-${selectedBook.id}",
+        key = "reader-${session.primaryBaseUrl}-${selectedBook.id}",
         factory = ReaderViewModelFactory(
             context = LocalContext.current,
             session = session,
@@ -108,14 +110,14 @@ fun ReaderScreen(
         when {
             state.isLoadingPages -> {
                 Text(
-                    text = "Loading pages...",
+                    text = stringResource(R.string.reader_loading_pages),
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
 
             pagesForDisplay.isEmpty() -> {
                 Text(
-                    text = state.error ?: "No pages available.",
+                    text = state.error ?: stringResource(R.string.reader_no_pages),
                     color = if (state.error != null) MaterialTheme.colorScheme.error else Color.Black,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -293,7 +295,7 @@ fun ReaderScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OutlinedButton(onClick = onBack) { Text("Back") }
+                            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
                             Text(
                                 text = selectedBook.title,
                                 style = MaterialTheme.typography.titleMedium,
@@ -301,8 +303,10 @@ fun ReaderScreen(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
-                            OutlinedButton(onClick = viewModel::toggleSettings) { Text("Settings") }
-                            Button(onClick = onLogout) { Text("Logout") }
+                            OutlinedButton(onClick = viewModel::toggleSettings) {
+                                Text(stringResource(R.string.reader_settings))
+                            }
+                            Button(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
                         }
 
                         Text(
@@ -368,13 +372,13 @@ private fun PagePane(
         when {
             bitmap != null -> Image(
                 bitmap = bitmap,
-                contentDescription = "Page $pageNumber",
+                contentDescription = stringResource(R.string.reader_page_content_description, pageNumber),
                 contentScale = contentScaleForMode(scaleMode),
                 modifier = Modifier.fillMaxSize()
             )
 
-            isLoading -> Text("Loading page $pageNumber...")
-            else -> Text("Page $pageNumber")
+            isLoading -> Text(stringResource(R.string.reader_loading_page, pageNumber))
+            else -> Text(stringResource(R.string.reader_page_label, pageNumber))
         }
     }
 }
@@ -410,57 +414,57 @@ private fun ReaderSettingsPanel(
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Reading Direction", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.reader_direction_title), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DirectionButton(
                     selected = direction == ReaderReadingDirection.RIGHT_TO_LEFT,
-                    text = "Right to Left",
+                    text = stringResource(R.string.reader_direction_rtl),
                     onClick = { onDirectionChange(ReaderReadingDirection.RIGHT_TO_LEFT) }
                 )
                 DirectionButton(
                     selected = direction == ReaderReadingDirection.LEFT_TO_RIGHT,
-                    text = "Left to Right",
+                    text = stringResource(R.string.reader_direction_ltr),
                     onClick = { onDirectionChange(ReaderReadingDirection.LEFT_TO_RIGHT) }
                 )
             }
 
-            Text("Scale Mode", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.reader_scale_mode_title), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DirectionButton(
                     selected = scaleMode == ReaderScaleMode.FIT_INSIDE,
-                    text = "Fit Inside",
+                    text = stringResource(R.string.reader_scale_fit_inside),
                     onClick = { onScaleModeChange(ReaderScaleMode.FIT_INSIDE) }
                 )
                 DirectionButton(
                     selected = scaleMode == ReaderScaleMode.FILL_WIDTH,
-                    text = "Fill Width",
+                    text = stringResource(R.string.reader_scale_fill_width),
                     onClick = { onScaleModeChange(ReaderScaleMode.FILL_WIDTH) }
                 )
                 DirectionButton(
                     selected = scaleMode == ReaderScaleMode.FILL_HEIGHT,
-                    text = "Fill Height",
+                    text = stringResource(R.string.reader_scale_fill_height),
                     onClick = { onScaleModeChange(ReaderScaleMode.FILL_HEIGHT) }
                 )
             }
 
-            Text("Page Layout", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.reader_layout_title), style = MaterialTheme.typography.titleMedium)
             val lockLayoutSelection = autoDoublePageOnLandscape || longPressRotateSpreadEnabled
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DirectionButton(
                     selected = layout == ReaderDisplayLayout.SINGLE_PAGE,
-                    text = "Single",
+                    text = stringResource(R.string.reader_layout_single),
                     onClick = { onLayoutChange(ReaderDisplayLayout.SINGLE_PAGE) },
                     enabled = !lockLayoutSelection
                 )
                 DirectionButton(
                     selected = layout == ReaderDisplayLayout.DOUBLE_PAGES,
-                    text = "Double (Cover Single)",
+                    text = stringResource(R.string.reader_layout_double_cover_single),
                     onClick = { onLayoutChange(ReaderDisplayLayout.DOUBLE_PAGES) },
                     enabled = !lockLayoutSelection
                 )
                 DirectionButton(
                     selected = layout == ReaderDisplayLayout.DOUBLE_PAGES_NO_COVER,
-                    text = "Double",
+                    text = stringResource(R.string.reader_layout_double),
                     onClick = { onLayoutChange(ReaderDisplayLayout.DOUBLE_PAGES_NO_COVER) },
                     enabled = !lockLayoutSelection
                 )
@@ -471,7 +475,7 @@ private fun ReaderSettingsPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Landscape auto-double page")
+                Text(stringResource(R.string.reader_auto_double_landscape))
                 Switch(
                     checked = autoDoublePageOnLandscape,
                     onCheckedChange = onAutoDoublePageOnLandscapeChange
@@ -483,7 +487,7 @@ private fun ReaderSettingsPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Long-press rotate spread")
+                Text(stringResource(R.string.reader_long_press_rotate_spread))
                 Switch(
                     checked = longPressRotateSpreadEnabled,
                     onCheckedChange = onLongPressRotateSpreadChange
@@ -495,7 +499,7 @@ private fun ReaderSettingsPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Seamless double-page")
+                Text(stringResource(R.string.reader_seamless_double_page))
                 Switch(
                     checked = seamlessDoublePage,
                     onCheckedChange = onSeamlessDoublePageChange,
@@ -503,7 +507,7 @@ private fun ReaderSettingsPanel(
                 )
             }
             OutlinedButton(onClick = onClose) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     }
@@ -687,13 +691,14 @@ internal fun calculateJoinedSpreadPlacement(
     )
 }
 
+@Composable
 private fun buildInfoLabel(
     selectedSeriesTitle: String?,
     spreadIndex: Int,
     totalSpreads: Int
 ): String {
     val series = selectedSeriesTitle ?: "-"
-    return "Series: $series | Spread $spreadIndex/$totalSpreads"
+    return stringResource(R.string.reader_info_label, series, spreadIndex, totalSpreads)
 }
 
 @Composable
@@ -726,9 +731,9 @@ private fun ReaderEmptyScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onBack) { Text("Back") }
-            Button(onClick = onLogout) { Text("Logout") }
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+            Button(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
         }
-        Text("No book selected.")
+        Text(stringResource(R.string.reader_no_book_selected))
     }
 }

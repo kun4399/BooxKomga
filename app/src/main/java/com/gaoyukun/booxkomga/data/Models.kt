@@ -4,7 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 data class KomgaSession(
-    val baseUrl: String,
+    val primaryBaseUrl: String,
+    val backupBaseUrl: String? = null,
     val username: String,
     val password: String
 )
@@ -52,6 +53,11 @@ data class KomgaSeriesDto(
 @Serializable
 data class KomgaSeriesMetadataDto(
     val title: String? = null
+)
+
+@Serializable
+data class KomgaSeriesSearchRequest(
+    val fullTextSearch: String
 )
 
 @Serializable

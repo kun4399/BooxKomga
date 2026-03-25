@@ -1,14 +1,12 @@
 package com.gaoyukun.booxkomga.data
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.Json
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -21,27 +19,51 @@ class KomgaRepository {
         ignoreUnknownKeys = true
     }
 
-    fun buildSession(baseUrl: String, username: String, password: String): KomgaSession {
+    fun buildSession(
+        primaryBaseUrl: String,
+        backupBaseUrl: String?,
+        username: String,
+        password: String
+    ): KomgaSession {
+        val normalizedPrimary = normalizeBaseUrl(primaryBaseUrl)
+        val normalizedBackup = backupBaseUrl
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::normalizeBaseUrl)
+            ?.takeIf { it != normalizedPrimary }
+
         return KomgaSession(
-            baseUrl = normalizeBaseUrl(baseUrl),
+            primaryBaseUrl = normalizedPrimary,
+            backupBaseUrl = normalizedBackup,
+            username = username,
+            password = password
+        )
+    }
+
+    fun buildSession(baseUrl: String, username: String, password: String): KomgaSession {
+        return buildSession(
+            primaryBaseUrl = baseUrl,
+            backupBaseUrl = null,
             username = username,
             password = password
         )
     }
 
     suspend fun validateSession(session: KomgaSession): Result<Unit> = runCatching {
-        val service = createService(session)
-        service.getLibraries()
-        Unit
+        withFailover(session) { service ->
+            service.getLibraries()
+            Unit
+        }
     }.mapError()
 
     suspend fun fetchLibraries(session: KomgaSession): Result<List<LibraryItem>> = runCatching {
-        val service = createService(session)
-        service.getLibraries().map { dto ->
-            LibraryItem(
-                id = dto.id,
-                name = dto.name
-            )
+        withFailover(session) { service ->
+            service.getLibraries().map { dto ->
+                LibraryItem(
+                    id = dto.id,
+                    name = dto.name
+                )
+            }
         }
     }.mapError()
 
@@ -49,12 +71,19 @@ class KomgaRepository {
         session: KomgaSession,
         libraryId: String
     ): Result<List<SeriesItem>> = runCatching {
-        val service = createService(session)
-        service.getSeries(libraryId = libraryId).content.map { dto ->
-            SeriesItem(
-                id = dto.id,
-                title = dto.metadata?.title.orEmpty().ifBlank { dto.name.orEmpty().ifBlank { "Untitled" } },
-                booksCount = dto.booksCount ?: 0
+        withFailover(session) { service ->
+            service.getSeries(libraryId = libraryId).content.map(::mapSeriesDto)
+        }
+    }.mapError()
+
+    suspend fun searchSeries(
+        session: KomgaSession,
+        query: String
+    ): Result<List<SeriesItem>> = runCatching {
+        withFailover(session) { service ->
+            searchSeriesFromService(
+                service = service,
+                query = query
             )
         }
     }.mapError()
@@ -63,30 +92,25 @@ class KomgaRepository {
         session: KomgaSession,
         seriesId: String
     ): Result<List<BookItem>> = runCatching {
-        val service = createService(session)
-        val rawBooks = fetchSeriesBooksFromSeriesEndpoint(
-            service = service,
-            seriesId = seriesId
-        ).ifEmpty {
-            // Fallback for older/edge installations where series-books endpoint might be unavailable.
-            service.getBooks(
-                seriesIdSnake = seriesId,
-                seriesIdCamel = seriesId
-            ).content
-        }
+        withFailover(session) { service ->
+            val rawBooks = fetchSeriesBooksFromSeriesEndpoint(
+                service = service,
+                seriesId = seriesId
+            ).ifEmpty {
+                // Fallback for older/edge installations where series-books endpoint might be unavailable.
+                service.getBooks(
+                    seriesIdSnake = seriesId,
+                    seriesIdCamel = seriesId
+                ).content
+            }
 
-        val scopedBooks = if (rawBooks.any { !it.seriesId.isNullOrBlank() }) {
-            rawBooks.filter { it.seriesId == seriesId }
-        } else {
-            rawBooks
-        }
+            val scopedBooks = if (rawBooks.any { !it.seriesId.isNullOrBlank() }) {
+                rawBooks.filter { it.seriesId == seriesId }
+            } else {
+                rawBooks
+            }
 
-        scopedBooks.map { dto ->
-            BookItem(
-                id = dto.id,
-                title = dto.metadata?.title.orEmpty().ifBlank { dto.name.orEmpty().ifBlank { "Untitled" } },
-                number = dto.metadata?.number?.trim()?.ifBlank { null }
-            )
+            scopedBooks.map(::mapBookDto)
         }
     }.mapError()
 
@@ -94,8 +118,9 @@ class KomgaRepository {
         session: KomgaSession,
         bookId: String
     ): Result<List<Int>> = runCatching {
-        val service = createService(session)
-        parsePageNumbers(service.getBookPagesRaw(bookId))
+        withFailover(session) { service ->
+            parsePageNumbers(service.getBookPagesRaw(bookId))
+        }
     }.mapError()
 
     suspend fun fetchBookPageImage(
@@ -103,9 +128,34 @@ class KomgaRepository {
         bookId: String,
         pageNumber: Int
     ): Result<ByteArray> = runCatching {
-        val service = createService(session)
-        service.getBookPageImage(bookId = bookId, pageNumber = pageNumber).bytes()
+        withFailover(session) { service ->
+            service.getBookPageImage(bookId = bookId, pageNumber = pageNumber).bytes()
+        }
     }.mapError()
+
+    private suspend fun searchSeriesFromService(
+        service: KomgaService,
+        query: String
+    ): List<SeriesItem> {
+        val normalizedQuery = query.trim()
+        if (normalizedQuery.isBlank()) return emptyList()
+
+        val content = try {
+            service.getSeriesList(
+                request = KomgaSeriesSearchRequest(fullTextSearch = normalizedQuery)
+            ).content
+        } catch (error: HttpException) {
+            if (error.code() == 404 || error.code() == 405) {
+                service.getSeriesDeprecated(
+                    search = normalizedQuery
+                ).content
+            } else {
+                throw error
+            }
+        }
+
+        return content.map(::mapSeriesDto)
+    }
 
     private suspend fun fetchSeriesBooksFromSeriesEndpoint(
         service: KomgaService,
@@ -139,28 +189,68 @@ class KomgaRepository {
             is JsonArray -> raw
             is JsonObject -> {
                 val content = raw["content"]
-                if (content is JsonArray) content else emptyList<JsonElement>().let { JsonArray(it) }
+                if (content is JsonArray) content else JsonArray(emptyList())
             }
 
             else -> JsonArray(emptyList())
         }
 
-        val parsed = pagesArray.mapIndexedNotNull { index, element ->
-            when (element) {
-                is JsonObject -> {
-                    element["number"]?.jsonPrimitive?.intOrNull
-                        ?: element["pageNumber"]?.jsonPrimitive?.intOrNull
-                        ?: index + 1
+        return pagesArray
+            .mapIndexedNotNull { index, element ->
+                when (element) {
+                    is JsonObject -> {
+                        element["number"]?.jsonPrimitive?.intOrNull
+                            ?: element["pageNumber"]?.jsonPrimitive?.intOrNull
+                            ?: index + 1
+                    }
+
+                    else -> element.jsonPrimitive.intOrNull ?: (index + 1)
                 }
-
-                else -> element.jsonPrimitive.intOrNull ?: (index + 1)
             }
-        }.distinct().sorted()
-
-        return parsed
+            .distinct()
+            .sorted()
     }
 
-    private fun createService(session: KomgaSession): KomgaService {
+    private suspend fun <T> withFailover(
+        session: KomgaSession,
+        request: suspend (KomgaService) -> T
+    ): T {
+        return try {
+            request(createService(baseUrl = session.primaryBaseUrl, session = session))
+        } catch (primaryError: Throwable) {
+            val backupBaseUrl = session.backupBaseUrl
+            if (backupBaseUrl.isNullOrBlank() || !shouldTryBackup(primaryError)) {
+                throw primaryError
+            }
+            request(createService(baseUrl = backupBaseUrl, session = session))
+        }
+    }
+
+    private fun shouldTryBackup(error: Throwable): Boolean {
+        return when (error) {
+            is IOException -> true
+            is HttpException -> error.code() in 500..599
+            else -> false
+        }
+    }
+
+    private fun mapSeriesDto(dto: KomgaSeriesDto): SeriesItem {
+        return SeriesItem(
+            id = dto.id,
+            title = dto.metadata?.title.orEmpty().ifBlank { dto.name.orEmpty().ifBlank { "Untitled" } },
+            booksCount = dto.booksCount ?: 0
+        )
+    }
+
+    private fun mapBookDto(dto: KomgaBookDto): BookItem {
+        return BookItem(
+            id = dto.id,
+            title = dto.metadata?.title.orEmpty().ifBlank { dto.name.orEmpty().ifBlank { "Untitled" } },
+            number = dto.metadata?.number?.trim()?.ifBlank { null }
+        )
+    }
+
+    private fun createService(baseUrl: String, session: KomgaSession): KomgaService {
         val authHeader = Credentials.basic(session.username, session.password)
         val client = OkHttpClient.Builder()
             .addInterceptor { chain ->
@@ -173,7 +263,7 @@ class KomgaRepository {
             .build()
 
         return Retrofit.Builder()
-            .baseUrl(session.baseUrl)
+            .baseUrl(baseUrl)
             .client(client)
             .addConverterFactory(
                 json.asConverterFactory("application/json".toMediaType())
@@ -198,7 +288,7 @@ class KomgaRepository {
             onFailure = { error ->
                 val mapped = when (error) {
                     is HttpException -> {
-                        if (error.code() == 401) {
+                        if (error.code() == 401 || error.code() == 403) {
                             IllegalStateException("Authentication failed. Check username/password.")
                         } else {
                             IllegalStateException("Server error: HTTP ${error.code()}")

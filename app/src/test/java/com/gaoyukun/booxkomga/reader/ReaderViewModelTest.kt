@@ -24,7 +24,8 @@ class ReaderViewModelTest {
         val settingsStore = FakeReaderSettingsDataSource()
         val vm = ReaderViewModel(
             session = KomgaSession(
-                baseUrl = "http://127.0.0.1/",
+                primaryBaseUrl = "http://127.0.0.1/",
+                backupBaseUrl = null,
                 username = "u",
                 password = "p"
             ),
@@ -46,7 +47,8 @@ class ReaderViewModelTest {
         val settingsStore = FakeReaderSettingsDataSource()
         val vm = ReaderViewModel(
             session = KomgaSession(
-                baseUrl = "http://127.0.0.1/",
+                primaryBaseUrl = "http://127.0.0.1/",
+                backupBaseUrl = null,
                 username = "u",
                 password = "p"
             ),
@@ -68,7 +70,8 @@ class ReaderViewModelTest {
         val settingsStore = FakeReaderSettingsDataSource()
         val vm = ReaderViewModel(
             session = KomgaSession(
-                baseUrl = "http://127.0.0.1/",
+                primaryBaseUrl = "http://127.0.0.1/",
+                backupBaseUrl = null,
                 username = "u",
                 password = "p"
             ),
@@ -90,7 +93,8 @@ class ReaderViewModelTest {
         val settingsStore = FakeReaderSettingsDataSource()
         val vm = ReaderViewModel(
             session = KomgaSession(
-                baseUrl = "http://127.0.0.1/",
+                primaryBaseUrl = "http://127.0.0.1/",
+                backupBaseUrl = null,
                 username = "u",
                 password = "p"
             ),
@@ -117,7 +121,8 @@ class ReaderViewModelTest {
         val settingsStore = FakeReaderSettingsDataSource()
         val vm = ReaderViewModel(
             session = KomgaSession(
-                baseUrl = "http://127.0.0.1/",
+                primaryBaseUrl = "http://127.0.0.1/",
+                backupBaseUrl = null,
                 username = "u",
                 password = "p"
             ),

@@ -2,7 +2,9 @@ package com.gaoyukun.booxkomga.data
 
 import kotlinx.serialization.json.JsonElement
 import okhttp3.ResponseBody
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -13,6 +15,18 @@ interface KomgaService {
     @GET("api/v1/series")
     suspend fun getSeries(
         @Query("library_id") libraryId: String,
+        @Query("size") size: Int = 300
+    ): KomgaPageResponse<KomgaSeriesDto>
+
+    @POST("api/v1/series/list")
+    suspend fun getSeriesList(
+        @Body request: KomgaSeriesSearchRequest,
+        @Query("size") size: Int = 300
+    ): KomgaPageResponse<KomgaSeriesDto>
+
+    @GET("api/v1/series")
+    suspend fun getSeriesDeprecated(
+        @Query("search") search: String,
         @Query("size") size: Int = 300
     ): KomgaPageResponse<KomgaSeriesDto>
 

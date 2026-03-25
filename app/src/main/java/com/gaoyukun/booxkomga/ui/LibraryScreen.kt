@@ -17,7 +17,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.data.LibraryItem
 import com.gaoyukun.booxkomga.data.SeriesItem
 import com.gaoyukun.booxkomga.ui.common.inklessClickable
@@ -46,12 +48,12 @@ fun LibraryScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Libraries",
+                text = stringResource(R.string.library_title),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f)
             )
-            OutlinedButton(onClick = onRefresh) { Text("Refresh") }
-            Button(onClick = onLogout) { Text("Logout") }
+            OutlinedButton(onClick = onRefresh) { Text(stringResource(R.string.action_refresh)) }
+            Button(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
         }
 
         if (error != null) {
@@ -68,15 +70,15 @@ fun LibraryScreen(
         ) {
             item {
                 Text(
-                    text = "Library list",
+                    text = stringResource(R.string.library_list_title),
                     style = MaterialTheme.typography.titleMedium
                 )
             }
 
             if (isLoadingLibraries) {
-                item { Text("Loading libraries...") }
+                item { Text(stringResource(R.string.library_loading)) }
             } else if (libraries.isEmpty()) {
-                item { Text("No libraries found.") }
+                item { Text(stringResource(R.string.library_empty)) }
             } else {
                 items(libraries, key = { it.id }) { library ->
                     val isSelected = library.id == selectedLibraryId
@@ -91,21 +93,21 @@ fun LibraryScreen(
             item {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Series",
+                    text = stringResource(R.string.series_title),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "Tap a series to open books.",
+                    text = stringResource(R.string.series_hint_open_books),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
 
             if (isLoadingSeries) {
-                item { Text("Loading series...") }
+                item { Text(stringResource(R.string.series_loading)) }
             } else if (selectedLibraryId == null) {
-                item { Text("Select one library.") }
+                item { Text(stringResource(R.string.series_select_library_hint)) }
             } else if (series.isEmpty()) {
-                item { Text("No series found in this library.") }
+                item { Text(stringResource(R.string.series_empty_in_library)) }
             } else {
                 items(series, key = { it.id }) { seriesItem ->
                     SeriesItemRow(
@@ -175,7 +177,7 @@ private fun SeriesItemRow(
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = "Books: ${item.booksCount}",
+                text = stringResource(R.string.series_books_count, item.booksCount),
                 style = MaterialTheme.typography.bodyMedium
             )
         }

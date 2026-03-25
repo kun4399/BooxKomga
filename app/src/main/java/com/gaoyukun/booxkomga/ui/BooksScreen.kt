@@ -16,7 +16,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.gaoyukun.booxkomga.R
 import com.gaoyukun.booxkomga.data.BookItem
 import com.gaoyukun.booxkomga.data.SeriesItem
 import com.gaoyukun.booxkomga.ui.common.inklessClickable
@@ -42,14 +44,14 @@ fun BooksScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedButton(onClick = onBack) { Text("Back") }
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
             Text(
-                text = selectedSeries?.title ?: "Books",
+                text = selectedSeries?.title ?: stringResource(R.string.books_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
-            OutlinedButton(onClick = onRefresh) { Text("Refresh") }
-            Button(onClick = onLogout) { Text("Logout") }
+            OutlinedButton(onClick = onRefresh) { Text(stringResource(R.string.action_refresh)) }
+            Button(onClick = onLogout) { Text(stringResource(R.string.action_logout)) }
         }
 
         if (error != null) {
@@ -65,11 +67,11 @@ fun BooksScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (isLoadingBooks) {
-                item { Text("Loading books...") }
+                item { Text(stringResource(R.string.books_loading)) }
             } else if (selectedSeries == null) {
-                item { Text("No series selected.") }
+                item { Text(stringResource(R.string.books_no_series_selected)) }
             } else if (books.isEmpty()) {
-                item { Text("No books found in this series.") }
+                item { Text(stringResource(R.string.books_empty_in_series)) }
             } else {
                 items(books, key = { it.id }) { book ->
                     BookRow(
@@ -106,11 +108,10 @@ private fun BookRow(
             )
             if (!item.number.isNullOrBlank()) {
                 Text(
-                    text = "Number: ${item.number}",
+                    text = stringResource(R.string.books_number_label, item.number.orEmpty()),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
         }
     }
 }
-

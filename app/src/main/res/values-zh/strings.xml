@@ -1,0 +1,85 @@
+<resources>
+    <string name="app_name">BOOX Komga</string>
+
+    <string name="loading">加载中...</string>
+
+    <string name="action_back">返回</string>
+    <string name="action_close">关闭</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_logout">退出登录</string>
+
+    <string name="tab_libraries">书库</string>
+    <string name="tab_search">搜索</string>
+    <string name="tab_settings">设置</string>
+
+    <string name="login_subtitle">为电子墨水设备设计的极简灰度客户端。</string>
+    <string name="login_server_url_label">服务器地址</string>
+    <string name="login_server_url_placeholder">http://192.168.1.8:25600/</string>
+    <string name="login_username_label">用户名</string>
+    <string name="login_password_label">密码</string>
+    <string name="login_connect">连接</string>
+    <string name="login_connecting">连接中...</string>
+
+    <string name="library_title">书库</string>
+    <string name="library_list_title">书库列表</string>
+    <string name="library_loading">正在加载书库...</string>
+    <string name="library_empty">未找到书库。</string>
+
+    <string name="series_title">系列</string>
+    <string name="series_hint_open_books">点击系列可查看书籍。</string>
+    <string name="series_loading">正在加载系列...</string>
+    <string name="series_select_library_hint">请选择一个书库。</string>
+    <string name="series_empty_in_library">该书库下没有系列。</string>
+    <string name="series_books_count">书籍数：%1$d</string>
+
+    <string name="books_title">书籍</string>
+    <string name="books_loading">正在加载书籍...</string>
+    <string name="books_no_series_selected">未选择系列。</string>
+    <string name="books_empty_in_series">该系列下没有书籍。</string>
+    <string name="books_number_label">卷号：%1$s</string>
+
+    <string name="search_tab_title">搜索系列</string>
+    <string name="search_field_label">系列关键词</string>
+    <string name="search_action">搜索</string>
+    <string name="search_action_loading">搜索中...</string>
+    <string name="search_loading">正在搜索系列...</string>
+    <string name="search_hint">输入关键词搜索全部系列。</string>
+    <string name="search_empty">未找到系列。</string>
+
+    <string name="settings_tab_title">设置</string>
+    <string name="settings_primary_server_label">主服务器地址</string>
+    <string name="settings_backup_server_label">备用服务器地址</string>
+    <string name="settings_language_label">语言</string>
+    <string name="settings_save_action">保存并重连</string>
+    <string name="settings_saving">保存中...</string>
+    <string name="settings_saved_reconnected">设置已保存，重连成功。</string>
+    <string name="settings_already_up_to_date">设置未变更，无需保存。</string>
+    <string name="language_chinese">中文</string>
+    <string name="language_english">English</string>
+
+    <string name="error_missing_login_fields">请填写服务器地址、用户名和密码。</string>
+    <string name="error_request_failed">请求失败，请检查服务器与网络。</string>
+
+    <string name="reader_settings">设置</string>
+    <string name="reader_loading_pages">正在加载页面...</string>
+    <string name="reader_no_pages">没有可用页面。</string>
+    <string name="reader_page_content_description">第 %1$d 页</string>
+    <string name="reader_loading_page">正在加载第 %1$d 页...</string>
+    <string name="reader_page_label">第 %1$d 页</string>
+    <string name="reader_direction_title">阅读方向</string>
+    <string name="reader_direction_rtl">从右到左</string>
+    <string name="reader_direction_ltr">从左到右</string>
+    <string name="reader_scale_mode_title">缩放模式</string>
+    <string name="reader_scale_fit_inside">完整显示</string>
+    <string name="reader_scale_fill_width">铺满宽度</string>
+    <string name="reader_scale_fill_height">铺满高度</string>
+    <string name="reader_layout_title">页面布局</string>
+    <string name="reader_layout_single">单页</string>
+    <string name="reader_layout_double_cover_single">双页（封面单页）</string>
+    <string name="reader_layout_double">双页</string>
+    <string name="reader_auto_double_landscape">横屏自动双页</string>
+    <string name="reader_long_press_rotate_spread">长按旋转跨页</string>
+    <string name="reader_seamless_double_page">无缝双页</string>
+    <string name="reader_info_label">系列：%1$s | 跨页 %2$d/%3$d</string>
+    <string name="reader_no_book_selected">未选择书籍。</string>
+</resources>
